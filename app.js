@@ -1,25 +1,25 @@
 (() => {
   const CONFIG = window.APP_CONFIG;
-  const DATA = window.PALACE_DATA;
+  const DATA = window.LAB_DATA;
   const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-  // ==================== 全局状态 ====================
+  // ==================== 状态管理 ====================
   const state = {
     nickname: "",
+    ageGroup: DATA.ageGroups[1], // 默认 8-9 岁
     soundOn: true,
-    selectedRelic: null,
     currentIdx: 0,
-    answers: [],
+    records: [], // { dim, score (0~1), elapsedMs }
     result: null,
-    posterTheme: "imperial",
+    posterTheme: "paper",
     unlockedCode: null,
-    lastFortuneIdx: -1,
-    plaqueFlipped: false,
+    activeTimer: null,
+    teaserIdx: 0,
   };
 
-  // ==================== 五声音阶古风微交互音效 ====================
+  // ==================== 温和木琴微交互音效 ====================
   let audioCtx = null;
-  const PENTATONIC = [523.25, 587.33, 659.25, 783.99, 880.0]; // C5 D5 E5 G5 A5
+  const NOTES = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
 
   function getAudio() {
     if (!state.soundOn) return null;
@@ -33,92 +33,32 @@
     return audioCtx;
   }
 
-  function playPluck(freq, duration = 0.22, volume = 0.04) {
+  function playNote(freq, dur = 0.16, vol = 0.045) {
     const ctx = getAudio();
     if (!ctx) return;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = "triangle";
+    osc.type = "sine";
     osc.frequency.setValueAtTime(freq, now);
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(volume, now + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    gain.gain.exponentialRampToValueAtTime(vol, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + duration + 0.03);
+    osc.stop(now + dur + 0.02);
   }
 
-  function playSealChord() {
-    playPluck(392.0, 0.36, 0.045);
-    setTimeout(() => playPluck(523.25, 0.38, 0.042), 75);
-    setTimeout(() => playPluck(659.25, 0.45, 0.04), 150);
-    setTimeout(() => playPluck(783.99, 0.52, 0.035), 225);
-  }
-
-  function playPentatonicStep(stepIdx = 0) {
-    const freq = PENTATONIC[Math.abs(stepIdx) % PENTATONIC.length];
-    playPluck(freq, 0.2, 0.036);
-  }
-
-  // ==================== 紫禁落梅飘雪粒子画布 ====================
-  function initPetals() {
-    const canvas = document.getElementById("petal-canvas");
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    let width = (canvas.width = window.innerWidth);
-    let height = (canvas.height = window.innerHeight);
-
-    window.addEventListener("resize", () => {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
-    });
-
-    const petals = Array.from({ length: 24 }, () => ({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      r: 2.2 + Math.random() * 3.4,
-      vx: -0.35 + Math.random() * 0.7,
-      vy: 0.38 + Math.random() * 0.65,
-      angle: Math.random() * Math.PI * 2,
-      spin: (Math.random() - 0.5) * 0.025,
-      gold: Math.random() > 0.68,
-      alpha: 0.25 + Math.random() * 0.4,
-    }));
-
-    function draw() {
-      ctx.clearRect(0, 0, width, height);
-      petals.forEach((p) => {
-        p.x += p.vx + Math.sin(p.angle) * 0.25;
-        p.y += p.vy;
-        p.angle += p.spin;
-        if (p.y > height + 12) {
-          p.y = -12;
-          p.x = Math.random() * width;
-        }
-        if (p.x < -12) p.x = width + 12;
-        if (p.x > width + 12) p.x = -12;
-
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.angle);
-        ctx.globalAlpha = p.alpha;
-        ctx.fillStyle = p.gold ? "#dfc07c" : "#d95b50";
-        ctx.beginPath();
-        ctx.ellipse(0, 0, p.r * 1.4, p.r * 0.72, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      });
-      requestAnimationFrame(draw);
-    }
-    draw();
+  function playSuccessChord() {
+    playNote(523.25, 0.22, 0.04);
+    setTimeout(() => playNote(659.25, 0.24, 0.04), 70);
+    setTimeout(() => playNote(783.99, 0.3, 0.04), 140);
   }
 
   // ==================== DOM 引用 ====================
   const screens = {
     cover: document.getElementById("screen-cover"),
-    relics: document.getElementById("screen-relics"),
     quiz: document.getElementById("screen-quiz"),
     analyzing: document.getElementById("screen-analyzing"),
     result: document.getElementById("screen-result"),
@@ -130,66 +70,47 @@
     btnSound: document.getElementById("btn-sound"),
     soundLabel: document.getElementById("sound-label"),
     nicknameInput: document.getElementById("input-nickname"),
-    btnSeal: document.getElementById("btn-seal"),
-    sealRing: document.getElementById("seal-ring"),
-    sealText: document.getElementById("seal-text"),
-    btnQuickStart: document.getElementById("btn-quick-start"),
-    relicGrid: document.getElementById("relic-grid"),
-    relicFeedback: document.getElementById("relic-feedback"),
-    btnPrev: document.getElementById("btn-prev"),
-    qLocation: document.getElementById("q-location"),
+    ageSelector: document.getElementById("age-selector"),
+    btnStart: document.getElementById("btn-start"),
+    btnHome: document.getElementById("btn-home"),
+    qDimTag: document.getElementById("q-dim-tag"),
     qCurrent: document.getElementById("q-current"),
     qTotal: document.getElementById("q-total"),
     progressFill: document.getElementById("progress-fill"),
-    questionStage: document.getElementById("question-stage"),
-    qChapter: document.getElementById("q-chapter"),
-    qSpeaker: document.getElementById("q-speaker"),
-    qDialogue: document.getElementById("q-dialogue"),
-    qPrompt: document.getElementById("q-prompt"),
-    qBody: document.getElementById("question-body"),
-    storyReaction: document.getElementById("story-reaction"),
-    decodingSteps: document.getElementById("decoding-steps"),
+    stageCard: document.getElementById("stage-card"),
+    qBadge: document.getElementById("q-badge"),
+    qTitle: document.getElementById("q-title"),
+    qHint: document.getElementById("q-hint"),
+    stageBody: document.getElementById("stage-body"),
+    stageFeedback: document.getElementById("stage-feedback"),
+    analyzingSteps: document.getElementById("analyzing-steps"),
     // 结果页
-    btnRetakeTop: document.getElementById("btn-retake-top"),
-    resultCard: document.getElementById("result-card"),
-    cardSheen: document.getElementById("card-sheen"),
-    resCode: document.getElementById("res-code"),
-    resRarity: document.getElementById("res-rarity"),
-    resUser: document.getElementById("res-user"),
-    resTag: document.getElementById("res-tag"),
-    resName: document.getElementById("res-name"),
-    resFullTitle: document.getElementById("res-full-title"),
-    resSurvival: document.getElementById("res-survival"),
-    resQuote: document.getElementById("res-quote"),
-    resTraits: document.getElementById("res-traits"),
-    resSurface: document.getElementById("res-surface"),
-    resShadow: document.getElementById("res-shadow"),
+    btnRetake: document.getElementById("btn-retake"),
+    heroCard: document.getElementById("hero-result-card"),
+    cardGlow: document.getElementById("card-glow"),
+    resAgeTag: document.getElementById("res-age-tag"),
+    resBadge: document.getElementById("res-badge"),
+    resKidName: document.getElementById("res-kid-name"),
+    resProfileTitle: document.getElementById("res-profile-title"),
+    resProfileEn: document.getElementById("res-profile-en"),
+    resIndex: document.getElementById("res-index"),
+    resTier: document.getElementById("res-tier"),
+    resKidPraise: document.getElementById("res-kid-praise"),
+    resAcc: document.getElementById("res-acc"),
+    resPace: document.getElementById("res-pace"),
+    resTopDim: document.getElementById("res-top-dim"),
     radarSvg: document.getElementById("radar-svg"),
-    mixPrimaryLabel: document.getElementById("mix-primary-label"),
-    mixSecondaryLabel: document.getElementById("mix-secondary-label"),
-    mixPrimaryBar: document.getElementById("mix-primary-bar"),
-    mixSecondaryBar: document.getElementById("mix-secondary-bar"),
+    dimBars: document.getElementById("dim-bars"),
     resSummary: document.getElementById("res-summary"),
-    resModern: document.getElementById("res-modern"),
-    resWeakness: document.getElementById("res-weakness"),
-    resAlly: document.getElementById("res-ally"),
-    resRival: document.getElementById("res-rival"),
-    // 结果页彩蛋
-    duelSpeaker: document.getElementById("duel-speaker"),
-    duelLine: document.getElementById("duel-line"),
-    duelChoices: document.getElementById("duel-choices"),
-    duelResult: document.getElementById("duel-result"),
-    btnFlipPlaque: document.getElementById("btn-flip-plaque"),
-    plaqueInner: document.getElementById("plaque-inner"),
-    btnRedrawFortune: document.getElementById("btn-redraw-fortune"),
-    fortuneLuck: document.getElementById("fortune-luck"),
-    fortuneTitle: document.getElementById("fortune-title"),
-    fortuneOracle: document.getElementById("fortune-oracle"),
-    fortuneYi: document.getElementById("fortune-yi"),
-    fortuneJi: document.getElementById("fortune-ji"),
-    fortuneNoble: document.getElementById("fortune-noble"),
-    // 弹窗
+    resFit: document.getElementById("res-fit"),
+    playbookIntro: document.getElementById("playbook-intro"),
+    homeGamesList: document.getElementById("home-games-list"),
+    teaserQ: document.getElementById("teaser-q"),
+    teaserA: document.getElementById("teaser-a"),
+    btnRevealTeaser: document.getElementById("btn-reveal-teaser"),
+    btnNextTeaser: document.getElementById("btn-next-teaser"),
     btnPoster: document.getElementById("btn-poster"),
+    // 弹窗
     modalRedeem: document.getElementById("modal-redeem"),
     btnCloseRedeem: document.getElementById("btn-close-redeem"),
     redeemTip: document.getElementById("redeem-tip"),
@@ -203,14 +124,20 @@
     posterCanvas: document.getElementById("poster-canvas"),
   };
 
+  function clearActiveTimer() {
+    if (state.activeTimer) {
+      clearInterval(state.activeTimer);
+      state.activeTimer = null;
+    }
+  }
+
   function showScreen(name) {
-    Object.entries(screens).forEach(([k, el]) => {
-      el.classList.toggle("active", k === name);
-    });
+    clearActiveTimer();
+    Object.entries(screens).forEach(([k, el]) => el.classList.toggle("active", k === name));
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  // ==================== 卡密校验工具（与 admin.html 保持一致） ====================
+  // ==================== 卡密校验（与 admin.html 一致） ====================
   function computeChecksum(payload, secret) {
     const str = `${payload}::${secret}`;
     let h1 = 2166136261 >>> 0;
@@ -227,23 +154,23 @@
     );
   }
 
-  function validateCode(rawCode) {
-    const clean = (rawCode || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-    if (!clean) return { ok: false, msg: "请输入入宫通行令（兑换码）" };
+  function validateCode(raw) {
+    const clean = (raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (!clean) return { ok: false, msg: "请输入 8 位探索通行码" };
     if (CONFIG.demoCode && clean === CONFIG.demoCode.toUpperCase().replace(/[^A-Z0-9]/g, "")) {
       return { ok: true, code: clean };
     }
-    if (clean.length !== 8) return { ok: false, msg: "通行令格式有误，应为 8 位字母与数字组合" };
+    if (clean.length !== 8) return { ok: false, msg: "通行码格式有误，应为 8 位字母或数字" };
     const payload = clean.slice(0, 5);
     const sig = clean.slice(5);
     if (computeChecksum(payload, CONFIG.codeSecret) !== sig) {
-      return { ok: false, msg: "通行令无效，请核对后重新输入" };
+      return { ok: false, msg: "通行码无效，请检查后重试" };
     }
     if (CONFIG.maxUsesPerCode > 0) {
-      const key = `zh_code_uses_${clean}`;
+      const key = `starlab_uses_${clean}`;
       const used = parseInt(localStorage.getItem(key) || "0", 10);
       if (used >= CONFIG.maxUsesPerCode) {
-        return { ok: false, msg: `该通行令已达到本设备最大使用次数（${CONFIG.maxUsesPerCode}次）` };
+        return { ok: false, msg: `该通行码已达本设备最大使用次数（${CONFIG.maxUsesPerCode}次）` };
       }
     }
     return { ok: true, code: clean };
@@ -252,9 +179,8 @@
   function recordCodeUsage(code) {
     if (!code || CONFIG.maxUsesPerCode <= 0) return;
     if (CONFIG.demoCode && code === CONFIG.demoCode.toUpperCase().replace(/[^A-Z0-9]/g, "")) return;
-    const key = `zh_code_uses_${code}`;
-    const used = parseInt(localStorage.getItem(key) || "0", 10);
-    localStorage.setItem(key, String(used + 1));
+    const key = `starlab_uses_${code}`;
+    localStorage.setItem(key, String(parseInt(localStorage.getItem(key) || "0", 10) + 1));
   }
 
   function openRedeemModal() {
@@ -269,781 +195,736 @@
     els.modalRedeem.setAttribute("aria-hidden", "true");
   }
 
-  // ==================== 封面交互：长按朱红御印启封 ====================
-  function attemptStart() {
-    state.nickname = els.nicknameInput.value.trim();
-    if (CONFIG.requireRedeemCode && !state.unlockedCode) {
-      openRedeemModal();
-      return;
+  // ==================== SVG 几何图形渲染器 ====================
+  function renderShapeSvg(shape, color, size = 40) {
+    if (shape === "circle") {
+      return `<svg viewBox="0 0 48 48" width="${size}" height="${size}"><circle cx="24" cy="24" r="16" fill="${color}"/></svg>`;
     }
-    if (state.unlockedCode) {
-      recordCodeUsage(state.unlockedCode);
+    if (shape === "triangle") {
+      return `<svg viewBox="0 0 48 48" width="${size}" height="${size}"><polygon points="24,7 41,39 7,39" fill="${color}"/></svg>`;
     }
-    playSealChord();
-    startJourney();
+    if (shape === "square") {
+      return `<svg viewBox="0 0 48 48" width="${size}" height="${size}"><rect x="10" y="10" width="28" height="28" rx="4" fill="${color}"/></svg>`;
+    }
+    return `<svg viewBox="0 0 48 48" width="${size}" height="${size}"><polygon points="24,6 29.3,17.2 41.6,18.8 32.6,27.3 34.9,39.4 24,33.5 13.1,39.4 15.4,27.3 6.4,18.8 18.7,17.2" fill="${color}"/></svg>`;
   }
 
-  function initSealTrigger() {
-    const CIRCUMFERENCE = 352;
-    let rafId = null;
-    let startTime = 0;
-    const HOLD_MS = 780;
-    let triggered = false;
-
-    function resetRing() {
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = null;
-      els.btnSeal.classList.remove("pressing");
-      els.sealRing.style.strokeDashoffset = String(CIRCUMFERENCE);
-      els.sealText.textContent = "长按落印";
-    }
-
-    function step(ts) {
-      if (!startTime) startTime = ts;
-      const pct = Math.min(1, (ts - startTime) / HOLD_MS);
-      els.sealRing.style.strokeDashoffset = String(CIRCUMFERENCE * (1 - pct));
-      els.sealText.textContent = pct < 0.99 ? "御印落款中..." : "花名册已启";
-      if (pct >= 1) {
-        triggered = true;
-        resetRing();
-        attemptStart();
-        return;
-      }
-      rafId = requestAnimationFrame(step);
-    }
-
-    function onDown(e) {
-      e.preventDefault();
-      triggered = false;
-      startTime = 0;
-      els.btnSeal.classList.add("pressing");
-      playPluck(330, 0.16, 0.03);
-      rafId = requestAnimationFrame(step);
-    }
-
-    function onUp() {
-      if (!triggered) resetRing();
-    }
-
-    els.btnSeal.addEventListener("pointerdown", onDown);
-    els.btnSeal.addEventListener("pointerup", onUp);
-    els.btnSeal.addEventListener("pointerleave", onUp);
-    els.btnSeal.addEventListener("pointercancel", onUp);
-    els.btnQuickStart.addEventListener("click", attemptStart);
+  function renderDotsSvg(count, size = 48) {
+    const coords = {
+      1: [[24, 24]],
+      2: [[15, 24], [33, 24]],
+      3: [[14, 15], [24, 24], [34, 33]],
+      4: [[15, 15], [33, 15], [15, 33], [33, 33]],
+      5: [[14, 14], [34, 14], [24, 24], [14, 34], [34, 34]],
+      6: [[14, 13], [34, 13], [14, 24], [34, 24], [14, 35], [34, 35]],
+    };
+    const pts = coords[count] || coords[1];
+    const circles = pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.8" fill="#23395b"/>`).join("");
+    return `<svg viewBox="0 0 48 48" width="${size}" height="${size}">${circles}</svg>`;
   }
 
-  // ==================== 互动一：内务府呈贡 · 择一随身信物 ====================
-  function getRelicSvg(id, color) {
-    if (id === "meizan") {
-      return `<svg viewBox="0 0 48 48" width="36" height="36" fill="none">
-        <path d="M9 39 L36 12" stroke="${color}" stroke-width="2.4" stroke-linecap="round"/>
-        <circle cx="35" cy="13" r="4" fill="#d94b43"/>
-        <circle cx="31" cy="9" r="3" fill="${color}"/>
-        <circle cx="39" cy="17" r="3" fill="${color}"/>
-        <circle cx="35" cy="13" r="1.4" fill="#fff4db"/>
-        <path d="M22 26 C26 24, 30 27, 28 32" stroke="${color}" stroke-width="1.4" stroke-linecap="round"/>
-      </svg>`;
-    }
-    if (id === "huanyixiang") {
-      return `<svg viewBox="0 0 48 48" width="36" height="36" fill="none">
-        <path d="M20 12 L28 12 L31 18 C34 23, 34 32, 24 36 C14 32, 14 23, 17 18 Z" fill="rgba(217,91,80,0.22)" stroke="${color}" stroke-width="2"/>
-        <path d="M24 7 L24 12" stroke="#dfc07c" stroke-width="2"/>
-        <circle cx="24" cy="24" r="4" stroke="#dfc07c" stroke-width="1.5"/>
-        <path d="M24 36 L24 43 M21 37 L19 42 M27 37 L29 42" stroke="#dfc07c" stroke-width="1.4" stroke-linecap="round"/>
-      </svg>`;
-    }
-    if (id === "fozhu") {
-      return `<svg viewBox="0 0 48 48" width="36" height="36" fill="none">
-        <circle cx="24" cy="22" r="13" stroke="${color}" stroke-width="1.5" stroke-dasharray="1 5" stroke-linecap="round"/>
-        <circle cx="24" cy="9" r="3.2" fill="${color}"/>
-        <circle cx="34" cy="14" r="3" fill="${color}"/>
-        <circle cx="36" cy="25" r="3" fill="${color}"/>
-        <circle cx="30" cy="34" r="3" fill="${color}"/>
-        <circle cx="18" cy="34" r="3" fill="${color}"/>
-        <circle cx="12" cy="25" r="3" fill="${color}"/>
-        <circle cx="14" cy="14" r="3" fill="${color}"/>
-        <path d="M24 35 L24 43" stroke="#d94b43" stroke-width="2.2" stroke-linecap="round"/>
-      </svg>`;
-    }
-    return `<svg viewBox="0 0 48 48" width="36" height="36" fill="none">
-      <ellipse cx="24" cy="19" rx="14" ry="7" fill="rgba(168,138,217,0.18)" stroke="${color}" stroke-width="2"/>
-      <path d="M10 19 L10 30 C10 35, 38 35, 38 30 L38 19" stroke="${color}" stroke-width="2"/>
-      <ellipse cx="24" cy="19" rx="5.5" ry="2.6" stroke="#dfc07c" stroke-width="1.4"/>
+  function renderArrowSvg(deg, color, size = 44) {
+    return `<svg viewBox="0 0 48 48" width="${size}" height="${size}">
+      <g transform="rotate(${deg} 24 24)">
+        <line x1="24" y1="38" x2="24" y2="12" stroke="${color}" stroke-width="5" stroke-linecap="round"/>
+        <polyline points="14,21 24,10 34,21" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
     </svg>`;
   }
 
-  function renderRelics() {
-    els.relicGrid.innerHTML = "";
-    els.relicFeedback.classList.remove("show");
-    els.relicFeedback.textContent = "";
-
-    DATA.relics.forEach((relic, idx) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "relic-card";
-      btn.innerHTML = `
-        <div class="relic-art" style="border-color:${relic.color}66">${getRelicSvg(relic.id, relic.color)}</div>
-        <span class="relic-tag">${relic.tag}</span>
-        <strong class="relic-name">${relic.name}</strong>
-        <p class="relic-desc">${relic.desc}</p>
-      `;
-      btn.addEventListener("click", () => {
-        if (state.selectedRelic) return;
-        state.selectedRelic = relic;
-        playPentatonicStep(idx + 1);
-        Array.from(els.relicGrid.children).forEach((card, i) => {
-          card.classList.toggle("selected", i === idx);
-          card.classList.toggle("dimmed", i !== idx);
-        });
-        els.relicFeedback.innerHTML = `<strong style="color:${relic.color}">${relic.name}</strong> · ${relic.whisper}`;
-        els.relicFeedback.classList.add("show");
-
-        setTimeout(() => {
-          showScreen("quiz");
-          renderChapter();
-        }, 1450);
-      });
-      els.relicGrid.appendChild(btn);
-    });
+  function renderLBlockSvg(deg, size = 64) {
+    return `<svg viewBox="0 0 64 64" width="${size}" height="${size}">
+      <g transform="rotate(${deg} 32 32)">
+        <rect x="14" y="10" width="16" height="44" rx="4" fill="#2b5485"/>
+        <rect x="14" y="38" width="36" height="16" rx="4" fill="#3b7a75"/>
+        <circle cx="22" cy="18" r="4.5" fill="#ffd98e"/>
+      </g>
+    </svg>`;
   }
 
-  function startJourney() {
-    state.selectedRelic = null;
-    state.currentIdx = 0;
-    state.answers = [];
-    state.result = null;
-    state.plaqueFlipped = false;
-    renderRelics();
-    showScreen("relics");
+  function renderBadgeSvg(isOdd, size = 42) {
+    return `<svg viewBox="0 0 48 48" width="${size}" height="${size}">
+      <circle cx="24" cy="24" r="18" fill="${isOdd ? "rgba(201,100,74,0.14)" : "rgba(59,122,117,0.14)"}" stroke="${isOdd ? "#c9644a" : "#3b7a75"}" stroke-width="2"/>
+      <rect x="16" y="16" width="16" height="16" rx="3" fill="#23395b"/>
+      <circle cx="${isOdd ? 15 : 33}" cy="${isOdd ? 33 : 15}" r="4.5" fill="${isOdd ? "#c9644a" : "#d4933b"}"/>
+    </svg>`;
   }
 
-  // ==================== 互动二：十回《甄嬛传》剧情试炼 ====================
-  function advanceChapter(answerRecord, reactionText) {
-    state.answers[state.currentIdx] = answerRecord;
+  // ==================== 闯关主引擎 ====================
+  let levelStartTime = 0;
 
-    const proceed = () => {
-      if (state.currentIdx < DATA.chapters.length - 1) {
-        els.questionStage.classList.add("switching");
+  function completeLevel(score, customNote) {
+    clearActiveTimer();
+    const lv = DATA.levels[state.currentIdx];
+    const elapsedMs = Math.max(800, Date.now() - levelStartTime);
+    state.records[state.currentIdx] = { dim: lv.dim, score: Math.max(0, Math.min(1, score)), elapsedMs };
+
+    playSuccessChord();
+    els.stageFeedback.textContent = customNote || lv.praise;
+    els.stageFeedback.classList.add("show");
+
+    setTimeout(() => {
+      if (state.currentIdx < DATA.levels.length - 1) {
+        els.stageCard.classList.add("switching");
         setTimeout(() => {
           state.currentIdx += 1;
-          renderChapter();
-          els.questionStage.classList.remove("switching");
-        }, 230);
+          renderLevel();
+          els.stageCard.classList.remove("switching");
+        }, 220);
       } else {
         runAnalyzing();
       }
-    };
-
-    if (reactionText) {
-      els.storyReaction.innerHTML = `<b>剧情回响：</b>${reactionText}`;
-      els.storyReaction.classList.add("show");
-      setTimeout(proceed, 1180);
-    } else {
-      proceed();
-    }
+    }, 1050);
   }
 
-  function renderChapter() {
-    const total = DATA.chapters.length;
-    const ch = DATA.chapters[state.currentIdx];
+  function renderLevel() {
+    clearActiveTimer();
+    const total = DATA.levels.length;
+    const lv = DATA.levels[state.currentIdx];
+    const dimMeta = DATA.dimensions.find((d) => d.key === lv.dim);
+    levelStartTime = Date.now();
 
     els.qTotal.textContent = String(total).padStart(2, "0");
     els.qCurrent.textContent = String(state.currentIdx + 1).padStart(2, "0");
     els.progressFill.style.width = `${((state.currentIdx + 1) / total) * 100}%`;
-    els.btnPrev.disabled = state.currentIdx === 0;
+    els.qDimTag.textContent = dimMeta.label;
+    els.qDimTag.style.background = dimMeta.color;
+    els.qBadge.textContent = lv.badge;
+    els.qTitle.textContent = lv.title;
+    els.qHint.textContent = lv.hint;
+    els.stageBody.innerHTML = "";
+    els.stageFeedback.classList.remove("show");
+    els.stageFeedback.textContent = "";
 
-    els.qLocation.textContent = ch.location;
-    els.qChapter.textContent = ch.chapter;
-    els.qSpeaker.textContent = ch.speaker;
-    els.qDialogue.textContent = ch.dialogue;
-    els.qPrompt.textContent = ch.prompt;
-    els.qBody.innerHTML = "";
-    els.storyReaction.classList.remove("show");
-    els.storyReaction.innerHTML = "";
-
-    if (ch.type === "choice") {
-      renderChoiceOptions(ch.options, els.qBody);
-    } else if (ch.type === "silver_needle") {
-      renderSilverNeedleGame(ch);
-    } else if (ch.type === "slider") {
-      renderSliderGame(ch);
-    } else if (ch.type === "incense") {
-      renderIncenseGame(ch);
-    }
+    if (lv.type === "block_match") renderBlockMatch(lv);
+    else if (lv.type === "spatial_rotate") renderSpatialRotate(lv);
+    else if (lv.type === "matrix_shapes" || lv.type === "matrix_dots" || lv.type === "matrix_arrows") renderMatrixPuzzle(lv);
+    else if (lv.type === "memory_grid") renderMemoryGrid(lv);
+    else if (lv.type === "memory_reverse") renderMemoryReverse(lv);
+    else if (lv.type === "speed_cipher") renderSpeedCipher(lv);
+    else if (lv.type === "speed_find") renderSpeedFind(lv);
+    else if (lv.type === "verbal") renderVerbalAnalogy(lv);
   }
 
-  function renderChoiceOptions(options, container) {
-    const list = document.createElement("div");
-    list.className = "options-list";
-    const labels = ["甲", "乙", "丙", "丁"];
-    let locked = false;
+  // ---------- 1. 蒙氏积木拼图 ----------
+  function renderBlockMatch(lv) {
+    const userGrid = new Array(lv.target.length).fill(0);
+    let submitted = false;
 
-    options.forEach((opt, i) => {
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `
+      <div class="block-arena">
+        <div class="board-wrap">
+          <div class="board-label">目标蓝图</div>
+          <div id="target-board" class="block-grid" style="grid-template-columns:repeat(${lv.gridSize},1fr)"></div>
+        </div>
+        <div class="board-wrap">
+          <div class="board-label">点击这里来拼图</div>
+          <div id="user-board" class="block-grid" style="grid-template-columns:repeat(${lv.gridSize},1fr)"></div>
+        </div>
+      </div>
+      <button id="btn-submit-blocks" type="button" class="btn-primary">我拼好啦 · 检查一下 ✓</button>
+    `;
+    els.stageBody.appendChild(wrap);
+
+    const targetEl = wrap.querySelector("#target-board");
+    const userEl = wrap.querySelector("#user-board");
+    const submitBtn = wrap.querySelector("#btn-submit-blocks");
+
+    lv.target.forEach((v) => {
+      const cell = document.createElement("div");
+      cell.className = `block-cell${v ? " lit" : ""}`;
+      targetEl.appendChild(cell);
+    });
+
+    userGrid.forEach((_, idx) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "option-btn";
-      btn.innerHTML = `<span class="option-idx">${labels[i] || i + 1}</span><span>${opt.text}</span>`;
+      btn.className = "block-cell interactive";
+      btn.setAttribute("aria-label", `格子 ${idx + 1}`);
+      btn.addEventListener("click", () => {
+        if (submitted) return;
+        userGrid[idx] = userGrid[idx] ? 0 : 1;
+        btn.classList.toggle("lit", Boolean(userGrid[idx]));
+        playNote(NOTES[idx % NOTES.length], 0.12, 0.035);
+      });
+      userEl.appendChild(btn);
+    });
+
+    submitBtn.addEventListener("click", () => {
+      if (submitted) return;
+      submitted = true;
+      submitBtn.disabled = true;
+      let matches = 0;
+      lv.target.forEach((v, i) => {
+        if (v === userGrid[i]) matches += 1;
+      });
+      const ratio = matches / lv.target.length;
+      const score = ratio === 1 ? 1 : Math.max(0.25, ratio * 0.65);
+      const msg = ratio === 1 ? lv.praise : "很接近啦！已经顺利记录下你的空间观察轨迹，继续下一站~";
+      completeLevel(score, msg);
+    });
+  }
+
+  // ---------- 2. 空间 90° 顺时针旋转 ----------
+  function renderSpatialRotate(lv) {
+    const rotations = [0, 90, 180, 270];
+    const tags = ["A", "B", "C", "D"];
+    let locked = false;
+
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `
+      <div class="ref-figure-box">
+        ${renderLBlockSvg(0, 78)}
+        <span class="rotate-cue">↻ 向右顺时针旋转 90°</span>
+      </div>
+      <div class="visual-options-grid" id="rot-opts"></div>
+    `;
+    els.stageBody.appendChild(wrap);
+
+    const grid = wrap.querySelector("#rot-opts");
+    rotations.forEach((deg, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "visual-opt-btn";
+      btn.innerHTML = `<span class="opt-tag">${tags[idx]}</span>${renderLBlockSvg(deg, 58)}`;
       btn.addEventListener("click", () => {
         if (locked) return;
         locked = true;
-        playPentatonicStep(i);
-        btn.classList.add("selected");
-        advanceChapter({ weights: opt.weights, affinity: opt.affinity }, opt.reaction);
-      });
-      list.appendChild(btn);
-    });
-    container.appendChild(list);
-  }
-
-  // ---------- 特色互动 A：翊坤宫赐羹 · 银针验毒 ----------
-  function renderSilverNeedleGame(ch) {
-    const wrap = document.createElement("div");
-    wrap.innerHTML = `
-      <div class="needle-arena">
-        <div class="bowl-scene">
-          <svg class="bowl-svg" viewBox="0 0 220 158" fill="none">
-            <!-- 热气袅袅 -->
-            <path class="steam-line s1" d="M84 56 C78 44, 90 36, 84 24" stroke="rgba(247,232,204,0.45)" stroke-width="2" stroke-linecap="round"/>
-            <path class="steam-line s2" d="M110 52 C104 40, 116 32, 110 18" stroke="rgba(247,232,204,0.5)" stroke-width="2" stroke-linecap="round"/>
-            <path class="steam-line s3" d="M136 56 C130 44, 142 36, 136 24" stroke="rgba(247,232,204,0.45)" stroke-width="2" stroke-linecap="round"/>
-
-            <!-- 鎏金青瓷玉碗 -->
-            <ellipse cx="110" cy="84" rx="68" ry="18" fill="#5e1b18" stroke="#dfc07c" stroke-width="2"/>
-            <ellipse cx="110" cy="86" rx="58" ry="12" fill="#8b261e"/>
-            <!-- 红枣阿胶漂浮光泽 -->
-            <ellipse cx="94" cy="85" rx="9" ry="4" fill="#c44536" opacity="0.85"/>
-            <ellipse cx="126" cy="88" rx="7" ry="3.2" fill="#d96b43" opacity="0.8"/>
-            <path d="M42 84 C44 128, 72 142, 110 142 C148 142, 176 128, 178 84" fill="url(#bowlGrad)" stroke="#dfc07c" stroke-width="2"/>
-            <path d="M74 140 L74 148 L146 148 L146 140" stroke="#dfc07c" stroke-width="2" fill="#2a1213"/>
-            <path d="M62 104 Q110 116 158 104" stroke="rgba(223,192,124,0.38)" stroke-width="1.2" fill="none"/>
-
-            <!-- 银针 -->
-            <g id="silver-needle-group" class="silver-needle-group">
-              <circle cx="110" cy="14" r="5" fill="#dfc07c" stroke="#fff3d6" stroke-width="1.2"/>
-              <line x1="110" y1="19" x2="110" y2="54" stroke="#e4edf2" stroke-width="2.6" stroke-linecap="round"/>
-              <line id="needle-tip" class="needle-tip-path" x1="110" y1="54" x2="110" y2="74" stroke="#f0f7fa" stroke-width="2.4" stroke-linecap="round"/>
-            </g>
-
-            <defs>
-              <linearGradient id="bowlGrad" x1="42" y1="84" x2="178" y2="142" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#3a1719"/>
-                <stop offset="50%" stop-color="#5c2426"/>
-                <stop offset="100%" stop-color="#2c1012"/>
-              </linearGradient>
-            </defs>
-          </svg>
-        </div>
-
-        <div class="needle-controls" id="needle-controls">
-          <div class="needle-progress-track">
-            <div id="needle-bar" class="needle-progress-bar"></div>
-          </div>
-          <button id="btn-dip-needle" type="button" class="needle-action-btn">
-            按住或点击 · 探入银针验毒
-          </button>
-        </div>
-
-        <div id="needle-clue-slot"></div>
-      </div>
-      <div id="needle-followup-slot"></div>
-    `;
-
-    els.qBody.appendChild(wrap);
-
-    const needleGroup = wrap.querySelector("#silver-needle-group");
-    const needleTip = wrap.querySelector("#needle-tip");
-    const needleBar = wrap.querySelector("#needle-bar");
-    const btnDip = wrap.querySelector("#btn-dip-needle");
-    const controls = wrap.querySelector("#needle-controls");
-    const clueSlot = wrap.querySelector("#needle-clue-slot");
-    const followSlot = wrap.querySelector("#needle-followup-slot");
-
-    let tested = false;
-    let progress = 0;
-    let timer = null;
-
-    function completeTest() {
-      if (tested) return;
-      tested = true;
-      clearInterval(timer);
-      needleBar.style.width = "100%";
-      needleGroup.classList.remove("dipping");
-      needleGroup.classList.add("tainted");
-      needleTip.setAttribute("stroke", "#4f4a5a");
-      playPluck(311.13, 0.45, 0.05);
-      setTimeout(() => playPluck(293.66, 0.45, 0.04), 110);
-
-      controls.style.display = "none";
-      clueSlot.innerHTML = `
-        <div class="needle-clue-card">
-          <strong>⚠ ${ch.clueTitle}</strong>
-          <p>${ch.clueDesc}</p>
-        </div>
-      `;
-
-      const p = document.createElement("p");
-      p.className = "question-text";
-      p.style.fontSize = "15px";
-      p.style.margin = "14px 0 10px";
-      p.textContent = ch.followUpPrompt;
-      followSlot.appendChild(p);
-      renderChoiceOptions(ch.options, followSlot);
-    }
-
-    // 既支持长按验毒，也支持轻点一键完成验毒动画，手机和电脑都丝滑顺手
-    btnDip.addEventListener("click", () => {
-      if (tested || timer) return;
-      needleGroup.classList.add("dipping");
-      btnDip.textContent = "银针探汤搅动中...";
-      playPluck(587.33, 0.18, 0.035);
-      timer = setInterval(() => {
-        progress += 12;
-        needleBar.style.width = `${Math.min(100, progress)}%`;
-        if (progress >= 100) {
-          completeTest();
-        }
-      }, 75);
-    });
-  }
-
-  // ---------- 特色互动 B：景仁宫话锋 · 城府刻度尺 ----------
-  function renderSliderGame(ch) {
-    let val = 55;
-    const getTier = (v) => ch.tiers.find((t) => v <= t.max) || ch.tiers[ch.tiers.length - 1];
-
-    const box = document.createElement("div");
-    box.className = "slider-arena";
-    box.innerHTML = `
-      <div class="fan-meter">
-        <div class="fan-visual">
-          <svg id="fan-icon" class="fan-icon" viewBox="0 0 48 44" width="40" height="36" fill="none">
-            <path d="M24 38 L6 16 C12 7, 36 7, 42 16 Z" fill="rgba(223,192,124,0.22)" stroke="#dfc07c" stroke-width="1.8"/>
-            <path d="M24 38 L15 12 M24 38 L24 10 M24 38 L33 12" stroke="rgba(223,192,124,0.55)" stroke-width="1.2"/>
-            <circle cx="24" cy="38" r="2.4" fill="#d94b43"/>
-          </svg>
-          <div>
-            <div style="font-size:11px;color:#938370;">当前城府刻度</div>
-            <div id="slider-pct" class="slider-percent">55%</div>
-          </div>
-        </div>
-        <span id="slider-tier" class="slider-tier-badge"></span>
-      </div>
-
-      <input id="palace-range" class="palace-range" type="range" min="0" max="100" value="55" />
-      <div class="range-labels">
-        <span>${ch.leftLabel}</span>
-        <span>${ch.rightLabel}</span>
-      </div>
-
-      <div class="slider-preview-box">
-        <p id="slider-mono"></p>
-        <small id="slider-note"></small>
-      </div>
-
-      <button id="btn-confirm-slider" type="button" class="btn-primary">以此话锋回敬皇后 →</button>
-    `;
-
-    els.qBody.appendChild(box);
-
-    const range = box.querySelector("#palace-range");
-    const pctEl = box.querySelector("#slider-pct");
-    const tierEl = box.querySelector("#slider-tier");
-    const monoEl = box.querySelector("#slider-mono");
-    const noteEl = box.querySelector("#slider-note");
-    const fanIcon = box.querySelector("#fan-icon");
-    const confirmBtn = box.querySelector("#btn-confirm-slider");
-
-    function syncUI(v) {
-      val = v;
-      const tier = getTier(v);
-      pctEl.textContent = `${v}%`;
-      tierEl.textContent = tier.title;
-      monoEl.textContent = tier.monologue;
-      noteEl.textContent = `旁白批注：${tier.note}`;
-      const deg = -22 + (v / 100) * 44;
-      fanIcon.style.transform = `rotate(${deg}deg)`;
-    }
-
-    syncUI(val);
-    range.addEventListener("input", (e) => {
-      syncUI(parseInt(e.target.value, 10));
-    });
-    range.addEventListener("change", () => playPentatonicStep(Math.floor(val / 20)));
-
-    confirmBtn.addEventListener("click", () => {
-      confirmBtn.disabled = true;
-      const tier = getTier(val);
-      playPentatonicStep(3);
-      advanceChapter(
-        { weights: tier.weights, affinity: tier.affinity },
-        `你选择了「${tier.title}」——皇后轻呷一口茶，眼中闪过一丝难以捉摸的审视。`
-      );
-    });
-  }
-
-  // ---------- 特色互动 C：延禧宫自调寝香 ----------
-  function renderIncenseGame(ch) {
-    const picked = [];
-    const box = document.createElement("div");
-    box.className = "incense-stage";
-    box.innerHTML = `
-      <div class="censer-visual">
-        <div class="smoke-plumes">
-          <div id="smoke-1" class="smoke-wisp w1"></div>
-          <div id="smoke-2" class="smoke-wisp w2"></div>
-        </div>
-        <svg viewBox="0 0 120 72" width="108" height="64" fill="none">
-          <path d="M36 28 C44 10, 76 10, 84 28 Z" fill="rgba(223,192,124,0.2)" stroke="#dfc07c" stroke-width="1.8"/>
-          <circle cx="60" cy="11" r="3" fill="#dfc07c"/>
-          <path d="M28 30 L92 30 C92 50, 78 58, 60 58 C42 58, 28 50, 28 30 Z" fill="url(#censerGrad)" stroke="#dfc07c" stroke-width="2"/>
-          <path d="M28 34 C18 34, 18 46, 30 46 M92 34 C102 34, 102 46, 90 46" stroke="#dfc07c" stroke-width="2"/>
-          <path d="M44 57 L40 68 M60 58 L60 69 M76 57 L80 68" stroke="#dfc07c" stroke-width="2.4" stroke-linecap="round"/>
-          <defs>
-            <linearGradient id="censerGrad" x1="28" y1="30" x2="92" y2="58" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#694825"/>
-              <stop offset="50%" stop-color="#a87c3e"/>
-              <stop offset="100%" stop-color="#4e3116"/>
-            </linearGradient>
-          </defs>
-        </svg>
-      </div>
-      <div id="blend-readout" class="blend-readout">请任选 2 味香料投入博山香炉（0 / 2）</div>
-      <div id="herbs-grid" class="herbs-grid"></div>
-      <button id="btn-confirm-incense" type="button" class="btn-primary" disabled>请先选满 2 味香料</button>
-    `;
-
-    els.qBody.appendChild(box);
-
-    const smoke1 = box.querySelector("#smoke-1");
-    const smoke2 = box.querySelector("#smoke-2");
-    const readout = box.querySelector("#blend-readout");
-    const grid = box.querySelector("#herbs-grid");
-    const confirmBtn = box.querySelector("#btn-confirm-incense");
-
-    function updateCenser() {
-      smoke1.classList.toggle("active", picked.length >= 1);
-      smoke2.classList.toggle("active", picked.length >= 2);
-      if (picked[0]) smoke1.style.background = picked[0].color;
-      if (picked[1]) smoke2.style.background = picked[1].color;
-
-      if (picked.length === 0) {
-        readout.textContent = "请任选 2 味香料投入博山香炉（0 / 2）";
-        confirmBtn.disabled = true;
-        confirmBtn.textContent = "请先选满 2 味香料";
-      } else if (picked.length === 1) {
-        readout.textContent = `炉中已燃「${picked[0].name}」，再添 1 味合香（1 / 2）`;
-        confirmBtn.disabled = true;
-        confirmBtn.textContent = "再选 1 味即可合香";
-      } else {
-        readout.textContent = `✦ 合香已成：「${picked[0].name} × ${picked[1].name}」`;
-        confirmBtn.disabled = false;
-        confirmBtn.textContent = "点燃寝香 · 进入下一回 →";
-      }
-    }
-
-    ch.herbs.forEach((herb, idx) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "herb-btn";
-      btn.innerHTML = `
-        <strong><i class="herb-dot" style="background:${herb.color}"></i>${herb.name}</strong>
-        <span>${herb.note}</span>
-      `;
-      btn.addEventListener("click", () => {
-        const pos = picked.findIndex((h) => h.id === herb.id);
-        if (pos >= 0) {
-          picked.splice(pos, 1);
-          btn.classList.remove("picked");
-          playPluck(440, 0.14, 0.025);
-        } else {
-          if (picked.length >= 2) {
-            const removed = picked.shift();
-            Array.from(grid.children).forEach((el, i) => {
-              if (ch.herbs[i].id === removed.id) el.classList.remove("picked");
-            });
-          }
-          picked.push(herb);
-          btn.classList.add("picked");
-          playPentatonicStep(idx);
-        }
-        updateCenser();
+        btn.classList.add("picked");
+        const ok = idx === lv.correctIndex;
+        completeLevel(ok ? 1 : 0.25, ok ? lv.praise : "旋转方向记好啦，已经稳稳记录完成，继续前进！");
       });
       grid.appendChild(btn);
     });
+  }
 
-    confirmBtn.addEventListener("click", () => {
-      if (picked.length !== 2) return;
-      confirmBtn.disabled = true;
-      const mergedWeights = { scheme: 0, edge: 0, endure: 0, charm: 0, clarity: 0 };
-      const mergedAffinity = {};
-      picked.forEach((h) => {
-        Object.keys(mergedWeights).forEach((k) => {
-          mergedWeights[k] += h.weights[k] || 0;
-        });
-        Object.entries(h.affinity || {}).forEach(([cid, pts]) => {
-          mergedAffinity[cid] = (mergedAffinity[cid] || 0) + pts;
-        });
+  // ---------- 3. 3×3 图形矩阵规律（瑞文风格） ----------
+  function renderMatrixPuzzle(lv) {
+    const tags = ["A", "B", "C", "D"];
+    let locked = false;
+
+    const renderCellContent = (item) => {
+      if (lv.type === "matrix_shapes") return renderShapeSvg(item.shape, item.color, 40);
+      if (lv.type === "matrix_dots") return renderDotsSvg(item, 46);
+      return renderArrowSvg(item.deg, item.color, 42);
+    };
+
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `
+      <div class="matrix-grid" id="mat-grid"></div>
+      <div class="visual-options-grid" id="mat-opts"></div>
+    `;
+    els.stageBody.appendChild(wrap);
+
+    const matGrid = wrap.querySelector("#mat-grid");
+    lv.cells.forEach((cell) => {
+      const div = document.createElement("div");
+      if (cell === null) {
+        div.className = "matrix-cell missing";
+        div.textContent = "?";
+      } else {
+        div.className = "matrix-cell";
+        div.innerHTML = renderCellContent(cell);
+      }
+      matGrid.appendChild(div);
+    });
+
+    const optsGrid = wrap.querySelector("#mat-opts");
+    lv.options.forEach((opt, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "visual-opt-btn";
+      btn.innerHTML = `<span class="opt-tag">${tags[idx]}</span>${renderCellContent(opt)}`;
+      btn.addEventListener("click", () => {
+        if (locked) return;
+        locked = true;
+        btn.classList.add("picked");
+        const ok = idx === lv.correctIndex;
+        completeLevel(ok ? 1 : 0.25, ok ? lv.praise : "这道规律小挑战有点巧妙，已经记录完毕，去看看下一站吧！");
       });
-      playSealChord();
-      advanceChapter(
-        { weights: mergedWeights, affinity: mergedAffinity },
-        `袅袅轻烟升起，满殿萦绕「${picked[0].name} × ${picked[1].name}」的独门气息，你的心境已被记入花名册。`
-      );
+      optsGrid.appendChild(btn);
     });
   }
 
-  // 上一回按钮
-  els.btnPrev.addEventListener("click", () => {
-    if (state.currentIdx <= 0) return;
-    playPluck(440, 0.12, 0.025);
-    state.currentIdx -= 1;
-    renderChapter();
-  });
-
-  // ==================== 结算算法与拟旨动画 ====================
-  function calculateResult() {
-    const dimRaw = { scheme: 0, edge: 0, endure: 0, charm: 0, clarity: 0 };
-    const charScores = {};
-    Object.keys(DATA.characters).forEach((id) => (charScores[id] = 0));
-
-    const accumulate = (weights, affinity) => {
-      if (weights) {
-        Object.keys(dimRaw).forEach((k) => {
-          dimRaw[k] += weights[k] || 0;
-        });
-      }
-      if (affinity) {
-        Object.entries(affinity).forEach(([id, pts]) => {
-          if (charScores[id] !== undefined) charScores[id] += pts;
-        });
-      }
-    };
-
-    if (state.selectedRelic) {
-      accumulate(state.selectedRelic.weights, state.selectedRelic.affinity);
+  // ---------- 4. 星空瞬时顺序记忆 ----------
+  function renderMemoryGrid(lv) {
+    const count = state.ageGroup.memCount;
+    const pool = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+    const sequence = [];
+    while (sequence.length < count) {
+      const pick = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+      sequence.push(pick);
     }
-    state.answers.forEach((ans) => {
-      if (ans) accumulate(ans.weights, ans.affinity);
+
+    let phase = "ready"; // ready | showing | input | done
+    const userSeq = [];
+
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `
+      <div id="mem-status" class="memory-status">共会依次亮起 ${count} 颗星星，准备好后点击下方按钮</div>
+      <div id="star-grid" class="star-grid"></div>
+      <button id="btn-play-stars" type="button" class="btn-primary">准备好了 · 点亮星星 ★</button>
+    `;
+    els.stageBody.appendChild(wrap);
+
+    const statusEl = wrap.querySelector("#mem-status");
+    const gridEl = wrap.querySelector("#star-grid");
+    const playBtn = wrap.querySelector("#btn-play-stars");
+
+    const cells = [];
+    for (let i = 0; i < 9; i++) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "star-cell";
+      btn.textContent = "★";
+      btn.addEventListener("click", () => {
+        if (phase !== "input" || userSeq.includes(i)) return;
+        userSeq.push(i);
+        btn.classList.add("chosen");
+        btn.textContent = String(userSeq.length);
+        playNote(NOTES[userSeq.length % NOTES.length], 0.14, 0.04);
+
+        if (userSeq.length === count) {
+          phase = "done";
+          let exact = 0;
+          sequence.forEach((s, idx) => {
+            if (userSeq[idx] === s) exact += 1;
+          });
+          const score = exact === count ? 1 : Math.max(0.3, exact / count);
+          const msg = exact === count ? lv.praise : `记对了 ${exact}/${count} 个顺序，表现很棒，继续挑战下一站！`;
+          completeLevel(score, msg);
+        }
+      });
+      gridEl.appendChild(btn);
+      cells.push(btn);
+    }
+
+    playBtn.addEventListener("click", () => {
+      if (phase !== "ready") return;
+      phase = "showing";
+      playBtn.style.display = "none";
+      statusEl.textContent = "仔细看，星星正在点亮中...";
+
+      sequence.forEach((cellIdx, step) => {
+        setTimeout(() => {
+          cells[cellIdx].classList.add("flash");
+          playNote(NOTES[step % NOTES.length], 0.22, 0.045);
+          setTimeout(() => cells[cellIdx].classList.remove("flash"), 580);
+        }, 450 + step * 820);
+      });
+
+      setTimeout(() => {
+        phase = "input";
+        statusEl.textContent = `轮到你啦！请按刚刚亮起的顺序，依次点出这 ${count} 个格子`;
+      }, 450 + sequence.length * 820 + 120);
+    });
+  }
+
+  // ---------- 5. 神奇数字倒背挑战 ----------
+  function renderMemoryReverse(lv) {
+    const digits = [...state.ageGroup.reverseDigits];
+    const expected = [...digits].reverse();
+    const typed = [];
+    let phase = "ready";
+
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `
+      <div id="rev-status" class="memory-status">接下来会显示 ${digits.length} 位数字，请记住它们，然后「倒着输入」</div>
+      <div id="rev-display" class="digit-display"></div>
+      <div id="rev-pad-area" style="display:none;">
+        <div id="rev-numpad" class="numpad"></div>
+        <button id="btn-clear-rev" type="button" class="mini-ghost-btn" style="width:100%;justify-content:center;padding:8px;">重新输入</button>
+      </div>
+      <button id="btn-show-digits" type="button" class="btn-primary">准备好了 · 显示数字</button>
+    `;
+    els.stageBody.appendChild(wrap);
+
+    const statusEl = wrap.querySelector("#rev-status");
+    const displayEl = wrap.querySelector("#rev-display");
+    const padArea = wrap.querySelector("#rev-pad-area");
+    const numpad = wrap.querySelector("#rev-numpad");
+    const showBtn = wrap.querySelector("#btn-show-digits");
+    const clearBtn = wrap.querySelector("#btn-clear-rev");
+
+    function renderSlots() {
+      displayEl.innerHTML = "";
+      for (let i = 0; i < digits.length; i++) {
+        const box = document.createElement("div");
+        box.className = `digit-box slot${typed[i] !== undefined ? " filled" : ""}`;
+        box.textContent = typed[i] !== undefined ? String(typed[i]) : "?";
+        displayEl.appendChild(box);
+      }
+    }
+
+    for (let n = 0; n <= 9; n++) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "num-btn";
+      btn.textContent = String(n);
+      btn.addEventListener("click", () => {
+        if (phase !== "input" || typed.length >= digits.length) return;
+        typed.push(n);
+        playNote(NOTES[n % NOTES.length], 0.11, 0.035);
+        renderSlots();
+
+        if (typed.length === digits.length) {
+          phase = "done";
+          let exact = 0;
+          expected.forEach((d, idx) => {
+            if (typed[idx] === d) exact += 1;
+          });
+          const score = exact === digits.length ? 1 : Math.max(0.3, exact / digits.length);
+          const msg =
+            exact === digits.length
+              ? lv.praise
+              : `倒着输入了 ${exact}/${digits.length} 位，逆向思维很赞，继续闯关！`;
+          completeLevel(score, msg);
+        }
+      });
+      numpad.appendChild(btn);
+    }
+
+    clearBtn.addEventListener("click", () => {
+      if (phase !== "input") return;
+      typed.length = 0;
+      renderSlots();
     });
 
-    // 归一化到 38 ~ 98 区间，视觉更丰满且有区分度
+    showBtn.addEventListener("click", () => {
+      if (phase !== "ready") return;
+      phase = "showing";
+      showBtn.style.display = "none";
+      displayEl.innerHTML = digits.map((d) => `<div class="digit-box">${d}</div>`).join("");
+      playNote(587.33, 0.2, 0.04);
+
+      let sec = 4;
+      statusEl.textContent = `仔细记一记哦！${sec} 秒后数字隐藏...`;
+      state.activeTimer = setInterval(() => {
+        sec -= 1;
+        if (sec > 0) {
+          statusEl.textContent = `仔细记一记哦！${sec} 秒后数字隐藏...`;
+        } else {
+          clearActiveTimer();
+          phase = "input";
+          statusEl.textContent = "数字藏起来啦！请从最后一位往前「倒着」点出刚才的数字：";
+          renderSlots();
+          padArea.style.display = "block";
+        }
+      }, 950);
+    });
+  }
+
+  // ---------- 6. 闪电密码破译（加工速度） ----------
+  function renderSpeedCipher(lv) {
+    const maxSec = state.ageGroup.speedTime;
+    let remaining = maxSec;
+    let pos = 0;
+    let correct = 0;
+    let finished = false;
+    const keyLookup = {};
+    lv.keyMap.forEach((k) => (keyLookup[k.shape] = k));
+
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `
+      <div class="timer-bar-wrap">
+        <div class="timer-track"><div id="cipher-timer-fill" class="timer-fill"></div></div>
+        <span id="cipher-timer-txt" class="timer-text">${maxSec}s</span>
+      </div>
+      <div class="cipher-key-bar">
+        ${lv.keyMap.map((k) => `<div class="cipher-key-item">${renderShapeSvg(k.shape, k.color, 28)}<b>= ${k.digit}</b></div>`).join("")}
+      </div>
+      <div id="cipher-strip" class="cipher-strip"></div>
+      <div id="cipher-pad" class="cipher-pad">
+        ${lv.keyMap.map((k) => `<button type="button" class="cipher-btn" data-digit="${k.digit}">${k.digit}</button>`).join("")}
+      </div>
+    `;
+    els.stageBody.appendChild(wrap);
+
+    const timerFill = wrap.querySelector("#cipher-timer-fill");
+    const timerTxt = wrap.querySelector("#cipher-timer-txt");
+    const stripEl = wrap.querySelector("#cipher-strip");
+
+    const targetEls = lv.sequence.map((shape, idx) => {
+      const k = keyLookup[shape];
+      const div = document.createElement("div");
+      div.className = `cipher-target${idx === 0 ? " active" : ""}`;
+      div.innerHTML = `${renderShapeSvg(shape, k.color, 26)}<span class="cipher-ans">_</span>`;
+      stripEl.appendChild(div);
+      return div;
+    });
+
+    function finishCipher() {
+      if (finished) return;
+      finished = true;
+      clearActiveTimer();
+      const acc = correct / lv.sequence.length;
+      const speedBonus = (remaining / maxSec) * 0.2;
+      const finalScore = Math.min(1, acc * 0.85 + (acc >= 0.8 ? speedBonus : 0));
+      completeLevel(finalScore, `完成破译！正确率 ${Math.round(acc * 100)}%，剩余 ${Math.max(0, remaining)} 秒，${lv.praise}`);
+    }
+
+    state.activeTimer = setInterval(() => {
+      remaining -= 1;
+      timerTxt.textContent = `${Math.max(0, remaining)}s`;
+      timerFill.style.width = `${Math.max(0, (remaining / maxSec) * 100)}%`;
+      if (remaining <= 0) finishCipher();
+    }, 1000);
+
+    wrap.querySelectorAll(".cipher-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (finished || pos >= lv.sequence.length) return;
+        const digit = parseInt(btn.dataset.digit, 10);
+        const expected = keyLookup[lv.sequence[pos]].digit;
+        if (digit === expected) correct += 1;
+
+        targetEls[pos].querySelector(".cipher-ans").textContent = String(digit);
+        targetEls[pos].classList.remove("active");
+        targetEls[pos].classList.add("done");
+        playNote(NOTES[pos % NOTES.length], 0.1, 0.035);
+
+        pos += 1;
+        if (pos < lv.sequence.length) {
+          targetEls[pos].classList.add("active");
+        } else {
+          finishCipher();
+        }
+      });
+    });
+  }
+
+  // ---------- 7. 鹰眼专注搜索 ----------
+  function renderSpeedFind(lv) {
+    let locked = false;
+    const grid = document.createElement("div");
+    grid.className = "find-grid";
+
+    for (let i = 0; i < lv.total; i++) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "find-btn";
+      btn.innerHTML = renderBadgeSvg(i === lv.oddIndex, 44);
+      btn.addEventListener("click", () => {
+        if (locked) return;
+        locked = true;
+        btn.classList.add("picked");
+        const elapsedSec = (Date.now() - levelStartTime) / 1000;
+        const ok = i === lv.oddIndex;
+        const speedFactor = elapsedSec < 6 ? 1 : elapsedSec < 12 ? 0.9 : 0.78;
+        completeLevel(ok ? speedFactor : 0.3, ok ? `仅用 ${elapsedSec.toFixed(1)} 秒就找到了！${lv.praise}` : "那枚小徽章藏得真深！专注力已记录，来看最后两站语言类比~");
+      });
+      grid.appendChild(btn);
+    }
+    els.stageBody.appendChild(grid);
+  }
+
+  // ---------- 8. 语言类比桥梁 ----------
+  function renderVerbalAnalogy(lv) {
+    let locked = false;
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `
+      <div class="analogy-bridge">
+        <span class="analogy-pill">${lv.pairA}</span>
+        <span>→</span>
+        <span class="analogy-pill">${lv.pairB}</span>
+        <span style="opacity:0.45;margin:0 4px;">::</span>
+        <span class="analogy-pill">${lv.pairC}</span>
+        <span>→</span>
+        <span class="analogy-pill blank">？</span>
+      </div>
+      <div id="verbal-opts" class="verbal-list"></div>
+    `;
+    els.stageBody.appendChild(wrap);
+
+    const list = wrap.querySelector("#verbal-opts");
+    lv.options.forEach((opt, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "verbal-opt";
+      btn.innerHTML = `<strong>${opt.text}</strong><span>${opt.sub}</span>`;
+      btn.addEventListener("click", () => {
+        if (locked) return;
+        locked = true;
+        btn.classList.add("picked");
+        const ok = idx === lv.correctIndex;
+        completeLevel(ok ? 1 : 0.3, ok ? lv.praise : "想法也很有趣！已经为你记入思维星图啦。");
+      });
+      list.appendChild(btn);
+    });
+  }
+
+  // ==================== 结算算法与成长报告生成 ====================
+  function computeResult() {
+    const bucket = { spatial: [], reasoning: [], memory: [], speed: [], verbal: [] };
+    let totalScore = 0;
+    let totalMs = 0;
+
+    state.records.forEach((r) => {
+      if (!r) return;
+      bucket[r.dim].push(r.score);
+      totalScore += r.score;
+      totalMs += r.elapsedMs;
+    });
+
     const dims = {};
-    Object.keys(dimRaw).forEach((k) => {
-      const scaled = Math.round(35 + (dimRaw[k] / 160) * 63);
-      dims[k] = Math.max(36, Math.min(98, scaled));
+    DATA.dimensions.forEach((d) => {
+      const arr = bucket[d.key];
+      const avg = arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0.7;
+      // 映射到 64 ~ 98 区间，清晰反映强弱差异又保护孩子信心
+      dims[d.key] = Math.round(62 + avg * 36);
     });
 
-    // 综合「直接剧情亲和度 + 5维光谱相似度」排名
-    const ranked = Object.values(DATA.characters)
-      .map((char) => {
-        let dist = 0;
-        Object.keys(dims).forEach((k) => {
-          dist += Math.abs(dims[k] - char.targetWeights[k]);
-        });
-        const spectrumScore = Math.max(0, 100 - dist / 5);
-        const totalScore = (charScores[char.id] || 0) * 1.35 + spectrumScore * 0.48;
-        return { char, totalScore };
-      })
-      .sort((a, b) => b.totalScore - a.totalScore);
+    const sorted = [...DATA.dimensions].sort((a, b) => dims[b.key] - dims[a.key]);
+    const topDim = sorted[0];
+    const lowestDims = [sorted[sorted.length - 1], sorted[sorted.length - 2]];
+    const spread = dims[sorted[0].key] - dims[sorted[sorted.length - 1].key];
 
-    const primary = ranked[0].char;
-    const secondary = ranked[1].char;
-    const sumTop = ranked[0].totalScore + ranked[1].totalScore || 1;
-    const primaryPct = Math.min(79, Math.max(56, Math.round((ranked[0].totalScore / sumTop) * 100) + 12));
-    const secondaryPct = 100 - primaryPct;
+    const profileKey = spread <= 8 ? "balanced" : topDim.key;
+    const profile = DATA.profiles[profileKey];
 
-    return { primary, secondary, primaryPct, secondaryPct, dims };
+    const avgAll = Object.values(dims).reduce((a, b) => a + b, 0) / 5;
+    // 思维探索指数（教育向趣味探索值 92 ~ 136）
+    const indexScore = Math.round(88 + ((avgAll - 62) / 36) * 48);
+    let tier = "同龄稳健成长";
+    if (indexScore >= 126) tier = "同龄卓越探索者";
+    else if (indexScore >= 114) tier = "同龄优秀水平";
+    else if (indexScore >= 102) tier = "同龄良好水平";
+
+    const accPct = Math.round((totalScore / DATA.levels.length) * 100);
+    const avgSec = (totalMs / Math.max(1, state.records.length) / 1000).toFixed(1);
+
+    // 针对薄弱的 1-2 个维度挑选 3 个可落地居家亲子游戏
+    const games = [
+      { dimLabel: lowestDims[0].label, ...DATA.homeGames[lowestDims[0].key][0] },
+      { dimLabel: lowestDims[0].label, ...DATA.homeGames[lowestDims[0].key][1] },
+      { dimLabel: lowestDims[1].label, ...DATA.homeGames[lowestDims[1].key][0] },
+    ];
+
+    return { profile, dims, topDim, lowestDims, indexScore, tier, accPct, avgSec, games };
   }
 
   function runAnalyzing() {
     showScreen("analyzing");
-    const items = Array.from(els.decodingSteps.querySelectorAll("li"));
+    const items = Array.from(els.analyzingSteps.querySelectorAll("li"));
     items.forEach((li) => {
       li.classList.remove("done");
       li.querySelector("span").textContent = "○";
     });
-
     items.forEach((li, i) => {
       setTimeout(() => {
         li.classList.add("done");
         li.querySelector("span").textContent = "✦";
-        playPentatonicStep(i + 1);
-      }, 420 + i * 520);
+        playNote(NOTES[i + 1], 0.16, 0.04);
+      }, 380 + i * 480);
     });
-
     setTimeout(() => {
-      state.result = calculateResult();
-      playSealChord();
+      state.result = computeResult();
+      playSuccessChord();
       renderResult();
       showScreen("result");
-    }, 2150);
+    }, 1950);
   }
 
-  // ==================== 渲染结果页与双彩蛋 ====================
-  function renderRadarSvg(dims, accentColor) {
-    const cx = 145;
-    const cy = 128;
-    const R = 82;
+  // ==================== 渲染结果报告 ====================
+  function renderRadarSvg(dims, accent) {
+    const cx = 150;
+    const cy = 132;
+    const R = 84;
     const keys = DATA.dimensions;
-    const pointAt = (i, ratio) => {
-      const angle = -Math.PI / 2 + (i * Math.PI * 2) / keys.length;
-      return [cx + Math.cos(angle) * R * ratio, cy + Math.sin(angle) * R * ratio];
+    const pt = (i, r) => {
+      const a = -Math.PI / 2 + (i * Math.PI * 2) / keys.length;
+      return [cx + Math.cos(a) * R * r, cy + Math.sin(a) * R * r];
     };
 
     let svg = "";
     [0.25, 0.5, 0.75, 1].forEach((r) => {
-      const pts = keys.map((_, i) => pointAt(i, r).join(",")).join(" ");
-      svg += `<polygon points="${pts}" fill="none" stroke="rgba(223,192,124,0.22)" stroke-width="1"/>`;
+      const pts = keys.map((_, i) => pt(i, r).join(",")).join(" ");
+      svg += `<polygon points="${pts}" fill="none" stroke="rgba(31,51,82,0.14)" stroke-width="1"/>`;
     });
 
-    keys.forEach((dim, i) => {
-      const [x, y] = pointAt(i, 1);
-      const [lx, ly] = pointAt(i, 1.24);
-      svg += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(223,192,124,0.2)" stroke-width="1"/>`;
-      svg += `<text x="${lx}" y="${ly}" fill="#e6d6bc" font-size="11.5" text-anchor="middle" dominant-baseline="middle">${dim.label}</text>`;
-      svg += `<text x="${lx}" y="${ly + 14}" fill="#dfc07c" font-size="10.5" font-weight="600" text-anchor="middle">${dims[dim.key]}</text>`;
-    });
-
-    const dataPts = keys.map((d, i) => pointAt(i, dims[d.key] / 100).join(",")).join(" ");
-    svg += `<polygon points="${dataPts}" fill="${accentColor}38" stroke="${accentColor}" stroke-width="2.2"/>`;
     keys.forEach((d, i) => {
-      const [px, py] = pointAt(i, dims[d.key] / 100);
-      svg += `<circle cx="${px}" cy="${py}" r="3.6" fill="#fff5e0" stroke="${accentColor}" stroke-width="2"/>`;
+      const [x, y] = pt(i, 1);
+      const [lx, ly] = pt(i, 1.24);
+      svg += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(31,51,82,0.12)" stroke-width="1"/>`;
+      svg += `<text x="${lx}" y="${ly}" fill="#1f3352" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="middle">${d.label}</text>`;
+      svg += `<text x="${lx}" y="${ly + 15}" fill="${d.color}" font-size="11.5" font-weight="700" text-anchor="middle">${dims[d.key]}</text>`;
     });
 
+    const dataPts = keys.map((d, i) => pt(i, dims[d.key] / 100).join(",")).join(" ");
+    svg += `<polygon points="${dataPts}" fill="${accent}2e" stroke="${accent}" stroke-width="2.4"/>`;
+    keys.forEach((d, i) => {
+      const [px, py] = pt(i, dims[d.key] / 100);
+      svg += `<circle cx="${px}" cy="${py}" r="4" fill="#ffffff" stroke="${d.color}" stroke-width="2.2"/>`;
+    });
     els.radarSvg.innerHTML = svg;
   }
 
-  function renderDuel(char) {
-    const duel = char.duel;
-    els.duelSpeaker.textContent = duel.speaker;
-    els.duelLine.textContent = duel.line;
-    els.duelChoices.innerHTML = "";
-    els.duelResult.classList.remove("show");
-    els.duelResult.innerHTML = "";
-
-    duel.choices.forEach((c, idx) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "duel-btn";
-      btn.innerHTML = `<b>${c.label}</b>${c.text}`;
-      btn.addEventListener("click", () => {
-        playPentatonicStep(idx + 2);
-        Array.from(els.duelChoices.children).forEach((el, i) => el.classList.toggle("active", i === idx));
-        els.duelResult.innerHTML = `
-          <span class="duel-aura">${c.aura}</span>
-          <p>${c.reply}</p>
-        `;
-        els.duelResult.classList.add("show");
-      });
-      els.duelChoices.appendChild(btn);
-    });
-  }
-
-  function drawFortune() {
-    let idx = Math.floor(Math.random() * DATA.fortunes.length);
-    if (DATA.fortunes.length > 1 && idx === state.lastFortuneIdx) {
-      idx = (idx + 1) % DATA.fortunes.length;
-    }
-    state.lastFortuneIdx = idx;
-    const f = DATA.fortunes[idx];
-    els.fortuneLuck.textContent = f.luck;
-    els.fortuneTitle.textContent = f.title;
-    els.fortuneOracle.textContent = f.oracle;
-    els.fortuneYi.textContent = f.yi;
-    els.fortuneJi.textContent = f.ji;
-    els.fortuneNoble.textContent = f.noble;
-  }
-
-  function initFortunePlaque() {
-    els.btnFlipPlaque.addEventListener("click", () => {
-      if (state.plaqueFlipped) return;
-      drawFortune();
-      state.plaqueFlipped = true;
-      els.plaqueInner.classList.add("flipped");
-      els.btnRedrawFortune.style.display = "inline-block";
-      playSealChord();
-    });
-
-    els.btnRedrawFortune.addEventListener("click", () => {
-      playPluck(659.25, 0.2, 0.038);
-      els.plaqueInner.classList.remove("flipped");
-      setTimeout(() => {
-        drawFortune();
-        els.plaqueInner.classList.add("flipped");
-        playPluck(783.99, 0.24, 0.038);
-      }, 280);
-    });
+  function renderTeaser() {
+    const t = DATA.bonusTeasers[state.teaserIdx % DATA.bonusTeasers.length];
+    els.teaserQ.textContent = t.q;
+    els.teaserA.textContent = t.a;
+    els.teaserA.classList.remove("show");
   }
 
   function renderResult() {
-    const { primary, secondary, primaryPct, secondaryPct, dims } = state.result;
-    const userTitle = state.nickname || "无名秀女";
+    const r = state.result;
+    const kidName = state.nickname || "小星星";
 
-    els.resCode.textContent = primary.code;
-    els.resRarity.textContent = `同频稀有度 ${primary.rarity}`;
-    els.resUser.textContent = `册封归属：${userTitle}`;
-    els.resTag.textContent = primary.tag;
-    els.resName.textContent = primary.name;
-    els.resName.style.color = primary.color;
-    els.resFullTitle.textContent = `${primary.fullTitle} · ${primary.palace}`;
-    els.resSurvival.textContent = primary.survival.split("·")[0].trim();
-    els.resQuote.textContent = primary.quote;
+    els.resAgeTag.textContent = `${state.ageGroup.label} · ${state.ageGroup.sub}`;
+    els.resBadge.textContent = r.profile.badge;
+    els.resKidName.textContent = `小探索家：${kidName}`;
+    els.resProfileTitle.textContent = r.profile.title;
+    els.resProfileEn.textContent = r.profile.en;
+    els.resIndex.textContent = String(r.indexScore);
+    els.resTier.textContent = r.tier;
+    els.resKidPraise.textContent = r.profile.kidPraise;
+    els.resAcc.textContent = `${r.accPct}%`;
+    els.resPace.textContent = `${r.avgSec} 秒/站`;
+    els.resTopDim.textContent = r.topDim.label;
 
-    els.resTraits.innerHTML = primary.traits
-      .map((t) => `<span class="trait-pill"># ${t}</span>`)
+    renderRadarSvg(r.dims, r.profile.color);
+
+    els.dimBars.innerHTML = DATA.dimensions
+      .map(
+        (d) => `
+        <div class="dim-bar-row">
+          <span class="dim-bar-label">${d.label}</span>
+          <div class="dim-bar-track"><div class="dim-bar-fill" style="width:${r.dims[d.key]}%;background:${d.color}"></div></div>
+          <span class="dim-bar-val">${r.dims[d.key]}</span>
+        </div>`
+      )
       .join("");
 
-    els.resSurface.textContent = primary.surface;
-    els.resShadow.textContent = primary.shadow;
-    renderRadarSvg(dims, primary.color);
+    els.resSummary.textContent = r.profile.summary;
+    els.resFit.textContent = r.profile.futureFit;
 
-    els.mixPrimaryLabel.textContent = `${primary.name} ${primaryPct}%`;
-    els.mixSecondaryLabel.textContent = `${secondary.name} ${secondaryPct}%`;
-    els.mixPrimaryBar.style.width = `${primaryPct}%`;
-    els.mixSecondaryBar.style.width = `${secondaryPct}%`;
+    els.playbookIntro.textContent = `根据本次探索数据，建议在继续发挥「${r.topDim.label}」优势的同时，通过以下 3 个轻松的居家亲子小游戏，重点滋养「${r.lowestDims[0].label}」与「${r.lowestDims[1].label}」：`;
+    els.homeGamesList.innerHTML = r.games
+      .map(
+        (g) => `
+        <div class="game-tip-card">
+          <div class="game-tip-top">
+            <strong>${g.name}</strong>
+            <span class="game-dim-tag">提升 · ${g.dimLabel}</span>
+          </div>
+          <p>${g.how}</p>
+          <span class="game-freq">建议频率：${g.freq}</span>
+        </div>`
+      )
+      .join("");
 
-    els.resSummary.textContent = primary.summary;
-    els.resModern.textContent = primary.modernRole;
-    els.resWeakness.innerHTML = primary.weakness.map((w) => `<li>${w}</li>`).join("");
-    els.resAlly.textContent = primary.bestAlly;
-    els.resRival.textContent = primary.rival;
-
-    // 重置并渲染两个互动彩蛋
-    renderDuel(primary);
-    state.plaqueFlipped = false;
-    els.plaqueInner.classList.remove("flipped");
-    els.btnRedrawFortune.style.display = "none";
+    state.teaserIdx = Math.floor(Math.random() * DATA.bonusTeasers.length);
+    renderTeaser();
   }
 
-  // 3D 烫金卡片倾斜光效
-  function initCardTilt() {
-    const card = els.resultCard;
-    const sheen = els.cardSheen;
-    card.addEventListener("pointermove", (e) => {
-      const rect = card.getBoundingClientRect();
-      const x = (e.clientX - rect.left) / rect.width;
-      const y = (e.clientY - rect.top) / rect.height;
-      const rx = (0.5 - y) * 10;
-      const ry = (x - 0.5) * 12;
-      card.style.transform = `perspective(700px) rotateX(${rx}deg) rotateY(${ry}deg)`;
-      sheen.style.opacity = "1";
-      sheen.style.transform = `translate(${(x - 0.5) * 40}%, ${(y - 0.5) * 40}%)`;
-    });
-    card.addEventListener("pointerleave", () => {
-      card.style.transform = "perspective(700px) rotateX(0deg) rotateY(0deg)";
-      sheen.style.opacity = "0";
-    });
-  }
-
-  // ==================== 双风格高清圣旨海报生成（Canvas 900×1580） ====================
-  function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 6) {
+  // ==================== 双风格高清成长报告海报（Canvas 900×1580） ====================
+  function wrapText(ctx, text, x, y, maxW, lineH, maxLines = 5) {
     const chars = Array.from(text);
     let line = "";
-    let lines = [];
+    const lines = [];
     for (let i = 0; i < chars.length; i++) {
       const test = line + chars[i];
-      if (ctx.measureText(test).width > maxWidth && line) {
+      if (ctx.measureText(test).width > maxW && line) {
         lines.push(line);
         line = chars[i];
         if (lines.length >= maxLines - 1) break;
@@ -1052,8 +933,8 @@
       }
     }
     if (line) lines.push(line);
-    lines.forEach((l, idx) => ctx.fillText(l, x, y + idx * lineHeight));
-    return y + lines.length * lineHeight;
+    lines.forEach((l, idx) => ctx.fillText(l, x, y + idx * lineH));
+    return y + lines.length * lineH;
   }
 
   function renderPosterCanvas(theme) {
@@ -1061,92 +942,87 @@
     const ctx = canvas.getContext("2d");
     const W = canvas.width;
     const H = canvas.height;
-    const { primary, secondary, primaryPct, secondaryPct, dims } = state.result;
-    const userTitle = state.nickname || "无名秀女";
+    const r = state.result;
+    const kidName = state.nickname || "小星星";
+    const isPaper = theme === "paper";
 
-    const isImperial = theme === "imperial";
-    const bgStart = isImperial ? "#2d0f12" : "#f8f1e1";
-    const bgEnd = isImperial ? "#120607" : "#ece0c8";
-    const inkMain = isImperial ? "#faf0dc" : "#261212";
-    const inkSub = isImperial ? "#cdbca4" : "#5e463a";
-    const accent = isImperial ? "#dfc07c" : "#a92c27";
-    const cardBg = isImperial ? "rgba(255, 245, 224, 0.05)" : "rgba(169, 44, 39, 0.06)";
-    const borderCol = isImperial ? "rgba(223, 192, 124, 0.42)" : "rgba(169, 44, 39, 0.34)";
+    const bgTop = isPaper ? "#faf6ee" : "#1d314f";
+    const bgBot = isPaper ? "#f0e8da" : "#111e33";
+    const ink = isPaper ? "#1f3352" : "#f7f3ea";
+    const subInk = isPaper ? "#586a80" : "#b8c9de";
+    const accent = isPaper ? "#3b7a75" : "#f0c271";
+    const cardBg = isPaper ? "#ffffff" : "rgba(255,255,255,0.06)";
+    const borderCol = isPaper ? "rgba(31,51,82,0.16)" : "rgba(240,194,113,0.32)";
 
-    // 背景渐变
     const grad = ctx.createLinearGradient(0, 0, W, H);
-    grad.addColorStop(0, bgStart);
-    grad.addColorStop(1, bgEnd);
+    grad.addColorStop(0, bgTop);
+    grad.addColorStop(1, bgBot);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
-    // 宫廷双框线
+    // 外框
     ctx.strokeStyle = borderCol;
     ctx.lineWidth = 3;
     ctx.strokeRect(36, 36, W - 72, H - 72);
     ctx.lineWidth = 1;
     ctx.strokeRect(48, 48, W - 96, H - 96);
 
-    // 顶部角标与朱红御印
+    // 标题头
     ctx.fillStyle = accent;
-    ctx.font = "600 22px 'Songti SC', 'Microsoft YaHei', serif";
-    ctx.fillText("雍正元年 · 紫禁花名册 · 册封圣旨", 78, 108);
+    ctx.font = "700 22px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+    ctx.fillText("STAR MAP COGNITIVE LAB · 6–12岁思维潜能成长档案", 78, 108);
 
-    // 右上角印章
-    ctx.save();
-    ctx.fillStyle = "#b9332e";
-    ctx.fillRect(W - 154, 72, 76, 76);
-    ctx.strokeStyle = "#f5d79b";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(W - 148, 78, 64, 64);
-    ctx.fillStyle = "#fff5e2";
-    ctx.font = "700 24px 'Songti SC', serif";
-    ctx.textAlign = "center";
-    ctx.fillText("甄学", W - 116, 106);
-    ctx.fillText("御鉴", W - 116, 134);
-    ctx.restore();
-
-    // 用户归属与主角色名
-    ctx.textAlign = "left";
-    ctx.fillStyle = inkSub;
+    ctx.fillStyle = subInk;
     ctx.font = "24px 'PingFang SC', 'Microsoft YaHei', sans-serif";
-    ctx.fillText(`册封归属：${userTitle}   |   ${primary.survival}`, 78, 166);
+    ctx.fillText(`小探索家：${kidName}   |   ${state.ageGroup.label}（${state.ageGroup.sub}）`, 78, 160);
+
+    // 天赋大标题 + 指数徽章
+    ctx.fillStyle = ink;
+    ctx.font = "700 66px 'Songti SC', 'Microsoft YaHei', serif";
+    ctx.fillText(r.profile.title, 78, 256);
 
     ctx.fillStyle = accent;
-    ctx.font = "600 26px 'Songti SC', serif";
-    ctx.fillText(primary.tag, 78, 224);
+    ctx.font = "600 22px 'PingFang SC', sans-serif";
+    ctx.fillText(`${r.profile.badge}  ·  ${r.profile.en}`, 78, 302);
 
-    ctx.fillStyle = isImperial ? primary.color : "#8e1f1c";
-    ctx.font = "700 92px 'Songti SC', 'SimSun', serif";
-    ctx.fillText(primary.name, 78, 324);
+    // 右侧探索指数盒
+    ctx.fillStyle = isPaper ? "#1f3352" : "rgba(240,194,113,0.16)";
+    ctx.fillRect(W - 252, 180, 174, 136);
+    ctx.fillStyle = isPaper ? "#c6d6ea" : "#e9d2a2";
+    ctx.font = "20px 'PingFang SC', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("思维探索指数", W - 165, 218);
+    ctx.fillStyle = "#ffd98e";
+    ctx.font = "800 52px 'PingFang SC', sans-serif";
+    ctx.fillText(String(r.indexScore), W - 165, 274);
+    ctx.fillStyle = "#b7e3d9";
+    ctx.font = "18px 'PingFang SC', sans-serif";
+    ctx.fillText(r.tier, W - 165, 302);
 
-    ctx.fillStyle = inkSub;
-    ctx.font = "25px 'Songti SC', serif";
-    ctx.fillText(`${primary.fullTitle}  ·  ${primary.palace}`, 78, 372);
-
-    // 经典台词卡
+    // 孩子夸奖评语框
+    ctx.textAlign = "left";
     ctx.fillStyle = cardBg;
-    ctx.fillRect(78, 404, W - 156, 118);
-    ctx.fillStyle = "#b9332e";
-    ctx.fillRect(78, 404, 8, 118);
-    ctx.fillStyle = inkMain;
-    ctx.font = "27px 'Songti SC', serif";
-    wrapCanvasText(ctx, primary.quote, 108, 452, W - 210, 42, 2);
+    ctx.fillRect(78, 344, W - 156, 122);
+    ctx.fillStyle = accent;
+    ctx.fillRect(78, 344, 8, 122);
+    ctx.fillStyle = ink;
+    ctx.font = "24px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+    wrapText(ctx, `★ ${r.profile.kidPraise}`, 108, 392, W - 210, 38, 2);
 
-    // 五维光谱雷达图
+    // 五维雷达图
     const cx = W / 2;
-    const cy = 735;
+    const cy = 678;
     const R = 148;
     const keys = DATA.dimensions;
-    const pt = (i, r) => {
+    const pt = (i, ratio) => {
       const a = -Math.PI / 2 + (i * Math.PI * 2) / keys.length;
-      return [cx + Math.cos(a) * R * r, cy + Math.sin(a) * R * r];
+      return [cx + Math.cos(a) * R * ratio, cy + Math.sin(a) * R * ratio];
     };
 
-    [0.33, 0.66, 1].forEach((r) => {
+    [0.33, 0.66, 1].forEach((ratio) => {
       ctx.beginPath();
       keys.forEach((_, i) => {
-        const [x, y] = pt(i, r);
+        const [x, y] = pt(i, ratio);
         if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       });
@@ -1158,12 +1034,12 @@
 
     ctx.beginPath();
     keys.forEach((d, i) => {
-      const [x, y] = pt(i, dims[d.key] / 100);
+      const [x, y] = pt(i, r.dims[d.key] / 100);
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     });
     ctx.closePath();
-    ctx.fillStyle = isImperial ? "rgba(223, 192, 124, 0.28)" : "rgba(185, 51, 46, 0.22)";
+    ctx.fillStyle = isPaper ? "rgba(59,122,117,0.22)" : "rgba(240,194,113,0.26)";
     ctx.fill();
     ctx.strokeStyle = accent;
     ctx.lineWidth = 3;
@@ -1172,82 +1048,126 @@
     ctx.textAlign = "center";
     keys.forEach((d, i) => {
       const [lx, ly] = pt(i, 1.24);
-      ctx.fillStyle = inkMain;
+      ctx.fillStyle = ink;
       ctx.font = "600 22px 'PingFang SC', 'Microsoft YaHei', sans-serif";
-      ctx.fillText(`${d.label} ${dims[d.key]}`, lx, ly);
+      ctx.fillText(`${d.label} ${r.dims[d.key]}`, lx, ly);
     });
 
-    // 双魂成分条
-    ctx.textAlign = "left";
-    ctx.fillStyle = inkSub;
-    ctx.font = "23px 'PingFang SC', 'Microsoft YaHei', sans-serif";
-    ctx.fillText(`本命主魂：${primary.name} ${primaryPct}%`, 78, 965);
-    ctx.textAlign = "right";
-    ctx.fillText(`潜藏副魂：${secondary.name} ${secondaryPct}%`, W - 78, 965);
-
-    const barW = W - 156;
-    ctx.fillStyle = "#b9332e";
-    ctx.fillRect(78, 984, (barW * primaryPct) / 100, 14);
-    ctx.fillStyle = "#6ea88c";
-    ctx.fillRect(78 + (barW * primaryPct) / 100, 984, (barW * secondaryPct) / 100, 14);
-
-    // 深度剖析摘要
+    // 家长摘要与定制居家游戏
     ctx.textAlign = "left";
     ctx.fillStyle = cardBg;
-    ctx.fillRect(78, 1030, W - 156, 330);
+    ctx.fillRect(78, 916, W - 156, 468);
     ctx.strokeStyle = borderCol;
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(78, 1030, W - 156, 330);
+    ctx.strokeRect(78, 916, W - 156, 468);
 
     ctx.fillStyle = accent;
-    ctx.font = "700 25px 'Songti SC', serif";
-    ctx.fillText("❖ 甄学人格批注", 108, 1078);
+    ctx.font = "700 24px 'PingFang SC', sans-serif";
+    ctx.fillText("✦ 核心天赋与家庭培养建议", 108, 964);
 
-    ctx.fillStyle = inkMain;
-    ctx.font = "24px 'PingFang SC', 'Microsoft YaHei', sans-serif";
-    const nextY = wrapCanvasText(ctx, primary.summary, 108, 1122, W - 216, 38, 4);
-
-    ctx.fillStyle = inkSub;
+    ctx.fillStyle = ink;
     ctx.font = "22px 'PingFang SC', 'Microsoft YaHei', sans-serif";
-    wrapCanvasText(ctx, `紫禁铁盟：${primary.bestAlly}  |  宿命死敌：${primary.rival}`, 108, Math.max(nextY + 20, 1295), W - 216, 32, 2);
+    const yAfterSummary = wrapText(ctx, r.profile.summary, 108, 1008, W - 216, 35, 4);
 
-    // 底部品牌水印
     ctx.fillStyle = accent;
-    ctx.font = "600 23px 'Songti SC', serif";
-    ctx.fillText(CONFIG.brandName, 78, 1455);
-    ctx.fillStyle = inkSub;
-    ctx.font = "20px 'PingFang SC', 'Microsoft YaHei', sans-serif";
-    ctx.fillText(`${CONFIG.xhsHandle} · 测测你是《甄嬛传》里的谁`, 78, 1492);
+    ctx.font = "700 22px 'PingFang SC', sans-serif";
+    ctx.fillText(`推荐居家亲子游戏（重点提升 ${r.lowestDims[0].label} / ${r.lowestDims[1].label}）：`, 108, yAfterSummary + 28);
 
-    const dataUrl = canvas.toDataURL("image/png");
-    els.posterPreview.src = dataUrl;
-    els.btnDownloadPoster.href = dataUrl;
-    els.btnDownloadPoster.download = `紫禁花名册-${primary.name}.png`;
+    ctx.fillStyle = subInk;
+    ctx.font = "21px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+    let gy = yAfterSummary + 68;
+    r.games.forEach((g, idx) => {
+      gy = wrapText(ctx, `${idx + 1}. ${g.name}：${g.how}`, 108, gy, W - 216, 31, 2) + 12;
+    });
+
+    // 底部品牌水印与免责声明
+    ctx.fillStyle = accent;
+    ctx.font = "700 22px 'Songti SC', serif";
+    ctx.fillText(CONFIG.brandName, 78, 1460);
+    ctx.fillStyle = subInk;
+    ctx.font = "19px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+    ctx.fillText(`${CONFIG.xhsHandle} · 仅供家庭教育趣味探索，非医疗诊断`, 78, 1498);
+
+    const url = canvas.toDataURL("image/png");
+    els.posterPreview.src = url;
+    els.btnDownloadPoster.href = url;
+    els.btnDownloadPoster.download = `星图思维报告-${kidName}.png`;
   }
 
-  // ==================== 初始化与事件绑定 ====================
-  function init() {
-    initPetals();
-    initSealTrigger();
-    initCardTilt();
-    initFortunePlaque();
+  // ==================== 初始化 ====================
+  function renderAgeSelector() {
+    els.ageSelector.innerHTML = "";
+    DATA.ageGroups.forEach((ag) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `age-btn${ag.id === state.ageGroup.id ? " active" : ""}`;
+      btn.innerHTML = `<strong>${ag.label}</strong><span>${ag.sub}</span>`;
+      btn.addEventListener("click", () => {
+        state.ageGroup = ag;
+        playNote(659.25, 0.12, 0.035);
+        renderAgeSelector();
+      });
+      els.ageSelector.appendChild(btn);
+    });
+  }
 
+  function startExploration() {
+    state.nickname = els.nicknameInput.value.trim();
+    if (CONFIG.requireRedeemCode && !state.unlockedCode) {
+      openRedeemModal();
+      return;
+    }
+    if (state.unlockedCode) recordCodeUsage(state.unlockedCode);
+    state.currentIdx = 0;
+    state.records = [];
+    playSuccessChord();
+    showScreen("quiz");
+    renderLevel();
+  }
+
+  function initCardTilt() {
+    els.heroCard.addEventListener("pointermove", (e) => {
+      const rect = els.heroCard.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width;
+      const y = (e.clientY - rect.top) / rect.height;
+      els.heroCard.style.transform = `perspective(750px) rotateX(${(0.5 - y) * 8}deg) rotateY(${(x - 0.5) * 10}deg)`;
+      els.cardGlow.style.opacity = "1";
+      els.cardGlow.style.transform = `translate(${(x - 0.5) * 36}%, ${(y - 0.5) * 36}%)`;
+    });
+    els.heroCard.addEventListener("pointerleave", () => {
+      els.heroCard.style.transform = "perspective(750px) rotateX(0deg) rotateY(0deg)";
+      els.cardGlow.style.opacity = "0";
+    });
+  }
+
+  function init() {
     els.coverBrand.textContent = CONFIG.brandName;
     els.footerBrand.textContent = CONFIG.brandName;
     els.redeemTip.textContent = CONFIG.purchaseTip;
 
-    // 音效开关
+    renderAgeSelector();
+    initCardTilt();
+
     els.btnSound.addEventListener("click", () => {
       state.soundOn = !state.soundOn;
       els.btnSound.classList.toggle("muted", !state.soundOn);
-      els.soundLabel.textContent = state.soundOn ? "琴音 开" : "琴音 关";
-      if (state.soundOn) playPentatonicStep(2);
+      els.soundLabel.textContent = state.soundOn ? "音效 开" : "音效 关";
+      if (state.soundOn) playNote(659.25, 0.15, 0.04);
     });
 
-    // 重新测试
-    els.btnRetakeTop.addEventListener("click", () => {
-      playPluck(523.25, 0.16, 0.03);
-      showScreen("cover");
+    els.btnStart.addEventListener("click", startExploration);
+    els.btnHome.addEventListener("click", () => showScreen("cover"));
+    els.btnRetake.addEventListener("click", () => showScreen("cover"));
+
+    // 亲子彩蛋按钮
+    els.btnRevealTeaser.addEventListener("click", () => {
+      els.teaserA.classList.add("show");
+      playNote(783.99, 0.16, 0.04);
+    });
+    els.btnNextTeaser.addEventListener("click", () => {
+      state.teaserIdx = (state.teaserIdx + 1) % DATA.bonusTeasers.length;
+      renderTeaser();
+      playNote(587.33, 0.14, 0.035);
     });
 
     // 兑换码弹窗
@@ -1259,15 +1179,13 @@
         return;
       }
       state.unlockedCode = check.code;
-      recordCodeUsage(check.code);
       closeRedeemModal();
-      playSealChord();
-      startJourney();
+      startExploration();
     });
 
-    // 海报弹窗与双主题切换
+    // 海报弹窗
     els.btnPoster.addEventListener("click", () => {
-      playPentatonicStep(4);
+      playNote(783.99, 0.16, 0.04);
       renderPosterCanvas(state.posterTheme);
       els.modalPoster.classList.add("open");
       els.modalPoster.setAttribute("aria-hidden", "false");
@@ -1281,12 +1199,12 @@
         document.querySelectorAll(".theme-tab").forEach((t) => t.classList.remove("active"));
         tab.classList.add("active");
         state.posterTheme = tab.dataset.theme;
-        playPentatonicStep(1);
+        playNote(659.25, 0.12, 0.035);
         renderPosterCanvas(state.posterTheme);
       });
     });
 
-    // 支持 URL 参数 ?code= 自动核验 与 ?preview=<角色ID> 快速截小红书主图
+    // URL 参数 ?code= 和 ?preview=<profileId>（方便小红书截主图）
     const params = new URLSearchParams(window.location.search);
     const urlCode = params.get("code");
     if (urlCode) {
@@ -1295,16 +1213,26 @@
     }
 
     const previewId = params.get("preview");
-    if (previewId && DATA.characters[previewId]) {
-      const primary = DATA.characters[previewId];
-      const others = Object.values(DATA.characters).filter((c) => c.id !== previewId);
-      state.nickname = "甄学十级选手";
+    if (previewId && DATA.profiles[previewId]) {
+      state.nickname = "乐乐";
+      const baseDims = { spatial: 84, reasoning: 82, memory: 76, speed: 79, verbal: 81 };
+      if (previewId !== "balanced") baseDims[previewId] = 95;
+      const sorted = [...DATA.dimensions].sort((a, b) => baseDims[b.key] - baseDims[a.key]);
+      const lowestDims = [sorted[sorted.length - 1], sorted[sorted.length - 2]];
       state.result = {
-        primary,
-        secondary: others[0],
-        primaryPct: 72,
-        secondaryPct: 28,
-        dims: { ...primary.targetWeights },
+        profile: DATA.profiles[previewId],
+        dims: baseDims,
+        topDim: sorted[0],
+        lowestDims,
+        indexScore: 122,
+        tier: "同龄优秀水平",
+        accPct: 92,
+        avgSec: "8.4",
+        games: [
+          { dimLabel: lowestDims[0].label, ...DATA.homeGames[lowestDims[0].key][0] },
+          { dimLabel: lowestDims[0].label, ...DATA.homeGames[lowestDims[0].key][1] },
+          { dimLabel: lowestDims[1].label, ...DATA.homeGames[lowestDims[1].key][0] },
+        ],
       };
       renderResult();
       showScreen("result");

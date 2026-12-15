@@ -3,414 +3,286 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>紫禁花名册 · 测测你是《甄嬛传》里的谁</title>
+  <title>星图思维实验室 · 6–12岁儿童多维认知潜能探索</title>
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-  <!-- 紫禁城夜雪飘梅与宣纸鎏金氛围层 -->
-  <div class="ambient-bg" aria-hidden="true">
-    <div class="palace-glow glow-vermilion"></div>
-    <div class="palace-glow glow-gold"></div>
-    <div class="palace-lattice"></div>
-    <div class="paper-grain"></div>
-    <canvas id="petal-canvas" class="petal-canvas"></canvas>
+  <!-- 护眼暖纸与细微几何底纹 -->
+  <div class="paper-bg" aria-hidden="true">
+    <div class="soft-orb orb-teal"></div>
+    <div class="soft-orb orb-amber"></div>
+    <div class="dot-grid"></div>
   </div>
 
   <main class="app-shell">
-    <!-- ==================== 1. 宫廷秘卷精装封面 ==================== -->
+    <!-- ==================== 1. 专业暖纸实验室封面 ==================== -->
     <section id="screen-cover" class="screen active">
       <header class="top-bar">
-        <span class="imperial-chip"><i class="jade-dot"></i> 雍正元年 · 紫禁秘卷</span>
-        <button id="btn-sound" class="sound-toggle" type="button" aria-label="古风音效开关" title="切换宫廷微交互音效">
-          <span class="sound-bars"><i></i><i></i><i></i></span>
-          <span id="sound-label">琴音 开</span>
+        <span class="lab-badge"><i class="status-dot"></i> 6–12 岁多维思维探索</span>
+        <button id="btn-sound" class="sound-btn" type="button" aria-label="音效开关">
+          <span class="sound-icon">♪</span>
+          <span id="sound-label">音效 开</span>
         </button>
       </header>
 
-      <div class="cover-frame">
-        <!-- 四角鎏金回纹装饰 -->
-        <span class="corner tl" aria-hidden="true"></span>
-        <span class="corner tr" aria-hidden="true"></span>
-        <span class="corner bl" aria-hidden="true"></span>
-        <span class="corner br" aria-hidden="true"></span>
-
-        <!-- 封面水墨红梅剪影背景 -->
-        <svg class="plum-branch" viewBox="0 0 320 180" fill="none" aria-hidden="true">
-          <path d="M-10 150 C50 120, 110 92, 185 78 C230 70, 268 48, 310 18" stroke="rgba(216,179,106,0.28)" stroke-width="2" stroke-linecap="round"/>
-          <path d="M115 98 C145 72, 162 46, 182 22" stroke="rgba(216,179,106,0.2)" stroke-width="1.4" stroke-linecap="round"/>
-          <path d="M180 78 C212 96, 240 112, 275 118" stroke="rgba(216,179,106,0.18)" stroke-width="1.2" stroke-linecap="round"/>
-          <circle cx="182" cy="24" r="5" fill="#c9433d" opacity="0.72"/>
-          <circle cx="232" cy="60" r="6.5" fill="#d95b50" opacity="0.65"/>
-          <circle cx="136" cy="76" r="4.5" fill="#c9433d" opacity="0.58"/>
-          <circle cx="278" cy="40" r="5.5" fill="#e06b60" opacity="0.62"/>
-          <circle cx="268" cy="116" r="4" fill="#d8b36a" opacity="0.55"/>
-          <circle cx="90" cy="108" r="3.5" fill="#c9433d" opacity="0.5"/>
-        </svg>
-
-        <div class="cover-stage">
-          <div class="cover-header-meta">
-            <span class="vertical-seal">甄学秘鉴</span>
-            <div class="cover-title-group">
-              <p class="eyebrow">EMPRESSES IN THE PALACE · INTERACTIVE ARCHIVE</p>
-              <h1 class="hero-title">紫禁花名册</h1>
-              <div class="title-rule"><span></span><i>❖</i><span></span></div>
-              <p class="hero-subtitle">一入紫禁深似海，测测你是《甄嬛传》里的哪位灵魂人物</p>
-            </div>
-          </div>
-
-          <!-- 沉浸式互动亮点橱窗 -->
-          <div class="feature-showcase">
-            <div class="showcase-item">
-              <b>拾回</b>
-              <span>原著剧情抉择</span>
-            </div>
-            <i class="v-line"></i>
-            <div class="showcase-item">
-              <b>叁重</b>
-              <span>验毒·城府·调香</span>
-            </div>
-            <i class="v-line"></i>
-            <div class="showcase-item">
-              <b>捌大</b>
-              <span>宫廷本命角色</span>
-            </div>
-            <i class="v-line"></i>
-            <div class="showcase-item">
-              <b>双款</b>
-              <span>高清圣旨海报</span>
-            </div>
-          </div>
-
-          <!-- 剧情剧透预告卡（拉满沉浸期待感） -->
-          <div class="prologue-card">
-            <span class="prologue-tag">序幕 · 储秀宫殿选</span>
-            <p>“从碎玉轩海棠树下的麝香，到翊坤宫的一碗红枣羹，再到景仁宫滴血验亲……这一次，执棋入局的人是你。”</p>
-          </div>
-
-          <!-- 核心互动：输入芳名 + 长按朱红御印启封 -->
-          <div class="seal-section">
-            <div class="nickname-wrap">
-              <input
-                type="text"
-                id="input-nickname"
-                maxlength="10"
-                placeholder="题写你的芳名 / 封号（将印于专属圣旨海报，可留空）"
-                autocomplete="off"
-              />
-            </div>
-
-            <button id="btn-seal" class="seal-trigger" type="button" aria-label="长按朱红御印启阅花名册">
-              <svg class="seal-progress-svg" viewBox="0 0 124 124">
-                <circle class="seal-track" cx="62" cy="62" r="56" />
-                <circle id="seal-ring" class="seal-ring" cx="62" cy="62" r="56" />
-              </svg>
-              <span class="seal-core">
-                <span class="seal-stamp-box">
-                  <span class="seal-chars">御览<br/>启封</span>
-                </span>
-                <span id="seal-text" class="seal-label">长按落印</span>
-              </span>
-            </button>
-
-            <button id="btn-quick-start" class="text-link-btn" type="button">
-              或轻点此处直接入宫选秀 →
-            </button>
-          </div>
-
-          <footer class="cover-footer">
-            <span id="cover-brand">紫禁花名册</span> · 凭本心入戏作答 · 仅供影视文化趣味探索
-          </footer>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== 2. 互动一：内务府呈贡 · 择一随身信物 ==================== -->
-    <section id="screen-relics" class="screen">
-      <div class="step-header">
-        <span class="imperial-chip">序章 · 内务府呈贡</span>
-        <span class="step-hint">凭第一眼缘择物</span>
-      </div>
-
-      <div class="section-intro">
-        <h2 class="serif-heading">入宫前夜，择一件随身信物</h2>
-        <p class="muted-desc">紫禁城步步惊心，四件旧物各藏宿命。第一眼最触动你的那件，便藏着你的入宫底色。</p>
-      </div>
-
-      <div id="relic-grid" class="relic-grid"></div>
-
-      <div id="relic-feedback" class="relic-feedback" aria-live="polite"></div>
-    </section>
-
-    <!-- ==================== 3. 互动二：十回沉浸式《甄嬛传》剧情试炼 ==================== -->
-    <section id="screen-quiz" class="screen">
-      <div class="quiz-top">
-        <button id="btn-prev" class="icon-btn" type="button" aria-label="回退上一回">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8">
-            <path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+      <div class="cover-card">
+        <div class="cover-emblem" aria-hidden="true">
+          <svg viewBox="0 0 72 72" width="60" height="60" fill="none">
+            <circle cx="36" cy="36" r="32" stroke="#23395b" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.35"/>
+            <polygon points="36,10 60,28 51,56 21,56 12,28" fill="rgba(59,122,117,0.12)" stroke="#3b7a75" stroke-width="2"/>
+            <circle cx="36" cy="10" r="3.5" fill="#d4933b"/>
+            <circle cx="60" cy="28" r="3.5" fill="#2b5485"/>
+            <circle cx="51" cy="56" r="3.5" fill="#845ec2"/>
+            <circle cx="21" cy="56" r="3.5" fill="#c9644a"/>
+            <circle cx="12" cy="28" r="3.5" fill="#3b7a75"/>
+            <circle cx="36" cy="35" r="5" fill="#23395b"/>
           </svg>
-          <span>上一回</span>
+        </div>
+
+        <p class="eyebrow">STAR MAP COGNITIVE LAB</p>
+        <h1 class="hero-title">星图思维实验室</h1>
+        <p class="hero-subtitle">用 12 站沉浸式思维互动闯关，发现孩子的五大核心认知天赋</p>
+
+        <!-- 五大认知维度微缩展示 -->
+        <div class="dim-pill-row">
+          <span class="dim-pill" style="--c:#3b7a75">空间想象</span>
+          <span class="dim-pill" style="--c:#2b5485">逻辑推理</span>
+          <span class="dim-pill" style="--c:#845ec2">工作记忆</span>
+          <span class="dim-pill" style="--c:#d4933b">专注速度</span>
+          <span class="dim-pill" style="--c:#c9644a">语言类比</span>
+        </div>
+
+        <!-- 核心亮点参数条 -->
+        <div class="meta-strip">
+          <div><b>12 站</b><span>动手互动闯关</span></div>
+          <i class="v-sep"></i>
+          <div><b>5–8 分</b><span>孩子轻松做完</span></div>
+          <i class="v-sep"></i>
+          <div><b>3 项</b><span>定制居家游戏</span></div>
+        </div>
+
+        <!-- 孩子信息与年龄组选择 -->
+        <div class="setup-box">
+          <label class="field-label" for="input-nickname">小探索家昵称（将印在专属成长报告与证书海报上）</label>
+          <input
+            type="text"
+            id="input-nickname"
+            class="text-input"
+            maxlength="10"
+            placeholder="例如：乐乐、果果（可留空）"
+            autocomplete="off"
+          />
+
+          <span class="field-label" style="margin-top:14px;">选择年龄段（自动适配记忆长度与闯关节奏）</span>
+          <div id="age-selector" class="age-selector" role="radiogroup" aria-label="年龄段选择"></div>
+        </div>
+
+        <button id="btn-start" class="btn-primary" type="button">
+          开启思维探索之旅 →
         </button>
 
-        <span id="q-location" class="location-pill">体和殿外</span>
+        <p class="trust-note">
+          <span id="cover-brand">星图思维实验室</span> · 参考经典五维认知框架原创设计 · 仅供家庭趣味教育探索与潜能观察，非临床或医疗评估
+        </p>
+      </div>
+    </section>
 
-        <div class="progress-text">
-          <span id="q-current">01</span>
-          <span class="sep">/</span>
-          <span id="q-total">10</span>
+    <!-- ==================== 2. 沉浸式 12 站互动闯关页 ==================== -->
+    <section id="screen-quiz" class="screen">
+      <div class="quiz-header">
+        <button id="btn-home" class="mini-ghost-btn" type="button">返回首页</button>
+        <span id="q-dim-tag" class="dim-badge">空间想象</span>
+        <div class="progress-counter">
+          <strong id="q-current">01</strong>
+          <span>/</span>
+          <span id="q-total">12</span>
         </div>
       </div>
 
-      <div class="progress-bar-wrap">
+      <div class="progress-track">
         <div id="progress-fill" class="progress-fill"></div>
       </div>
 
-      <div id="question-stage" class="question-stage">
-        <div class="chapter-badge" id="q-chapter">第一回 · 储秀宫殿选</div>
+      <div id="stage-card" class="stage-card">
+        <div class="station-chip" id="q-badge">第一站 · 空间积木工坊</div>
+        <h2 class="station-title" id="q-title">加载中...</h2>
+        <p class="station-hint" id="q-hint"></p>
 
-        <!-- 剧情对话剧场框 -->
-        <div class="drama-box">
-          <div class="drama-speaker" id="q-speaker">夏冬春</div>
-          <p class="drama-dialogue" id="q-dialogue"></p>
-        </div>
+        <!-- 动态互动区 -->
+        <div id="stage-body" class="stage-body"></div>
 
-        <h2 class="question-text" id="q-prompt">加载中...</h2>
-
-        <!-- 互动内容区（剧情选项 / 银针验毒 / 城府刻度尺 / 御前调香） -->
-        <div id="question-body"></div>
-
-        <!-- 选择后的即时剧情回响卡 -->
-        <div id="story-reaction" class="story-reaction" aria-live="polite"></div>
+        <!-- 温和正向的过关反馈条 -->
+        <div id="stage-feedback" class="stage-feedback" aria-live="polite"></div>
       </div>
     </section>
 
-    <!-- ==================== 4. 过渡仪式：敬事房拟旨揭榜 ==================== -->
+    <!-- ==================== 3. 星图生成过渡页 ==================== -->
     <section id="screen-analyzing" class="screen">
-      <div class="analyzing-box">
-        <div class="decree-emblem">
-          <div class="decree-ring ring-outer"></div>
-          <div class="decree-ring ring-inner"></div>
-          <div class="decree-seal-core">敕命</div>
+      <div class="analyzing-card">
+        <div class="orbit-loader">
+          <div class="orbit-ring r1"></div>
+          <div class="orbit-ring r2"></div>
+          <div class="orbit-core">✦</div>
         </div>
-        <h2 class="serif-heading decoding-title">敬事房正在拟定你的册封圣旨</h2>
-        <ul class="decoding-steps" id="decoding-steps">
-          <li data-step="0"><span>○</span> 核验随身信物与十回剧情因果</li>
-          <li data-step="1"><span>○</span> 测算银针心机、话锋城府与寝香灵性</li>
-          <li data-step="2"><span>○</span> 玉玺落印，匹配你的《甄嬛传》本命角色</li>
+        <h2 class="analyzing-title">正在绘制孩子的五维思维星图</h2>
+        <ul id="analyzing-steps" class="analyzing-steps">
+          <li data-step="0"><span>○</span> 汇总 12 站互动准确率与专注节奏</li>
+          <li data-step="1"><span>○</span> 对照同龄段特征生成 5 维能力雷达</li>
+          <li data-step="2"><span>○</span> 匹配专属天赋画像与居家亲子游戏方案</li>
         </ul>
       </div>
     </section>
 
-    <!-- ==================== 5. 册封结果页 + 双重可玩彩蛋 ==================== -->
+    <!-- ==================== 4. 家长级专业成长报告结果页 ==================== -->
     <section id="screen-result" class="screen">
-      <div class="result-top-bar">
-        <span class="imperial-chip"><i class="jade-dot"></i> 奉天承运 · 册封已定</span>
-        <button id="btn-retake-top" class="ghost-mini-btn" type="button">再入紫禁城</button>
+      <div class="result-top">
+        <span class="lab-badge"><i class="status-dot"></i> 专属思维成长档案</span>
+        <button id="btn-retake" class="mini-ghost-btn" type="button">重新探索</button>
       </div>
 
-      <!-- 3D 烫金玉简圣旨主卡 -->
-      <article id="result-card" class="result-hero-card">
-        <div class="card-sheen" id="card-sheen"></div>
-        <div class="result-card-head">
-          <span id="res-code" class="res-code">NO.01 // 永寿宫 · 熹贵妃</span>
-          <span id="res-rarity" class="res-rarity">同频稀有度 11.4%</span>
+      <!-- 主天赋荣誉卡片（支持3D微倾光感） -->
+      <article id="hero-result-card" class="hero-result-card">
+        <div class="card-glow" id="card-glow"></div>
+        <div class="hero-card-meta">
+          <span id="res-age-tag" class="age-chip">8–9 岁 · 进阶成长组</span>
+          <span id="res-badge" class="talent-chip">视觉空间优势</span>
         </div>
 
-        <div class="res-user-line" id="res-user">册封归属：无名秀女</div>
+        <p id="res-kid-name" class="kid-owner">小探索家：小星星</p>
 
-        <div class="res-title-row">
+        <div class="hero-title-row">
           <div>
-            <div id="res-tag" class="res-tag">清醒大女主 · 破局执棋人</div>
-            <h2 id="res-name" class="res-name">甄嬛</h2>
-            <p id="res-full-title" class="res-sub-title">钮祜禄·甄嬛 · 永寿宫</p>
+            <h2 id="res-profile-title" class="profile-title">空间建筑师型</h2>
+            <p id="res-profile-en" class="profile-en">SPATIAL ARCHITECT</p>
           </div>
-          <div class="survival-badge">
-            <span class="survival-label">后宫存活</span>
-            <strong id="res-survival" class="survival-value">76/76集</strong>
+          <div class="score-medal">
+            <span class="medal-label">思维探索指数</span>
+            <strong id="res-index" class="medal-value">118</strong>
+            <span id="res-tier" class="medal-tier">同龄优秀水平</span>
           </div>
         </div>
 
-        <blockquote id="res-quote" class="res-quote"></blockquote>
-        <div id="res-traits" class="traits-row"></div>
+        <!-- 给孩子的暖心夸奖卡 -->
+        <div class="kid-praise-box">
+          <span class="praise-label">★ 写给宝贝的星光评语</span>
+          <p id="res-kid-praise"></p>
+        </div>
+
+        <div class="quick-stats">
+          <div><span class="qs-label">闯关正确率</span><strong id="res-acc">--%</strong></div>
+          <div><span class="qs-label">平均反应节奏</span><strong id="res-pace">--秒/站</strong></div>
+          <div><span class="qs-label">核心闪光维度</span><strong id="res-top-dim">--</strong></div>
+        </div>
       </article>
 
-      <!-- 表象人设 vs 深夜内心OS -->
-      <section class="editorial-panel">
+      <!-- 五维认知雷达图与分项得分条 -->
+      <section class="report-panel">
         <div class="panel-head">
-          <h3>红墙双面 · 表里对照</h3>
-          <span class="panel-en">PERSONA CONTRAST</span>
+          <h3>五维认知能力星图</h3>
+          <span>5-DIMENSION RADAR</span>
         </div>
-        <div class="contrast-grid">
-          <div class="contrast-item">
-            <span class="contrast-label">表象 · 旁人眼中的你</span>
-            <p id="res-surface"></p>
-          </div>
-          <div class="contrast-item shadow">
-            <span class="contrast-label">底色 · 深夜真实的你</span>
-            <p id="res-shadow"></p>
+
+        <div class="radar-box">
+          <svg id="radar-svg" viewBox="0 0 300 260" width="300" height="260"></svg>
+        </div>
+
+        <div id="dim-bars" class="dim-bars"></div>
+      </section>
+
+      <!-- 深度天赋解析 -->
+      <section class="report-panel">
+        <div class="panel-head">
+          <h3>家长深度解读 · 天赋优势</h3>
+          <span>TALENT INSIGHT</span>
+        </div>
+        <p id="res-summary" class="body-copy"></p>
+        <div class="fit-box">
+          <span class="fit-label">推荐延展兴趣方向</span>
+          <p id="res-fit"></p>
+        </div>
+      </section>
+
+      <!-- 最实用价值：针对薄弱维度的定制居家亲子小游戏 -->
+      <section class="report-panel practical-panel">
+        <div class="panel-head">
+          <h3>定制家庭培养建议 · 回家就能玩</h3>
+          <span>HOME PLAYBOOK</span>
+        </div>
+        <p id="playbook-intro" class="playbook-intro"></p>
+        <div id="home-games-list" class="home-games-list"></div>
+      </section>
+
+      <!-- 结果页趣味彩蛋：孩子考考爸爸妈妈 -->
+      <section class="report-panel bonus-panel">
+        <div class="panel-head">
+          <h3>亲子彩蛋 · 轮到宝贝考考爸爸妈妈！</h3>
+          <span>FAMILY QUIZ</span>
+        </div>
+        <div class="teaser-card">
+          <p id="teaser-q" class="teaser-q"></p>
+          <p id="teaser-a" class="teaser-a"></p>
+          <div class="teaser-actions">
+            <button id="btn-reveal-teaser" class="mini-solid-btn" type="button">查看谜底</button>
+            <button id="btn-next-teaser" class="mini-ghost-btn" type="button">换一题 ↻</button>
           </div>
         </div>
       </section>
 
-      <!-- 五维宫斗生存光谱 -->
-      <section class="editorial-panel">
-        <div class="panel-head">
-          <h3>后宫 5 维生存光谱</h3>
-          <span class="panel-en">PALACE SPECTRUM</span>
-        </div>
-        <div class="radar-wrap">
-          <svg id="radar-svg" viewBox="0 0 290 250" width="290" height="250"></svg>
-        </div>
-
-        <div class="mix-block">
-          <div class="mix-labels">
-            <span>本命主魂：<strong id="mix-primary-label">--</strong></span>
-            <span>潜藏副魂：<strong id="mix-secondary-label">--</strong></span>
-          </div>
-          <div class="mix-bar">
-            <div id="mix-primary-bar" class="mix-fill-primary"></div>
-            <div id="mix-secondary-bar" class="mix-fill-secondary"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 深度甄学剖析与现代人格映射 -->
-      <section class="editorial-panel">
-        <div class="panel-head">
-          <h3>甄学深度剖析</h3>
-          <span class="panel-en">CHARACTER ARCHIVE</span>
-        </div>
-        <p id="res-summary" class="analysis-text"></p>
-
-        <div class="sub-block">
-          <h4>现实职场 / 生活映射</h4>
-          <p id="res-modern" class="analysis-text"></p>
-        </div>
-
-        <div class="sub-block">
-          <h4>你的「宫斗致命软肋」</h4>
-          <ul id="res-weakness" class="trigger-list"></ul>
-        </div>
-
-        <div class="match-grid">
-          <div class="match-box">
-            <span>紫禁铁盟</span>
-            <strong id="res-ally">--</strong>
-          </div>
-          <div class="match-box rival">
-            <span>宿命死敌</span>
-            <strong id="res-rival">--</strong>
-          </div>
-        </div>
-      </section>
-
-      <!-- 结果页互动彩蛋一：宿命对戏小剧场 -->
-      <section class="editorial-panel interactive-panel">
-        <div class="panel-head">
-          <h3>互动彩蛋 · 宿命对戏小剧场</h3>
-          <span class="panel-en">LIVE DUEL</span>
-        </div>
-        <p class="mini-hint">对手迎面走来出言挑衅，选一句你的回击台词，测测临场气场！</p>
-        <div class="duel-box">
-          <div class="drama-speaker" id="duel-speaker">对手</div>
-          <p class="drama-dialogue" id="duel-line"></p>
-        </div>
-        <div id="duel-choices" class="duel-choices"></div>
-        <div id="duel-result" class="duel-result" aria-live="polite"></div>
-      </section>
-
-      <!-- 结果页互动彩蛋二：敬事房翻牌子抽今日运势签 -->
-      <section class="editorial-panel interactive-panel">
-        <div class="panel-head">
-          <h3>互动彩蛋 · 敬事房翻牌求签</h3>
-          <span class="panel-en">DAILY FORTUNE</span>
-        </div>
-        <p class="mini-hint">点击翻开专属绿头牌，抽取你的今日紫禁好运签与贵人提示。</p>
-        <div class="plaque-stage">
-          <button id="btn-flip-plaque" class="plaque-card" type="button" aria-label="翻开绿头牌抽取今日运势签">
-            <div class="plaque-inner" id="plaque-inner">
-              <div class="plaque-front">
-                <div class="plaque-top-jade"></div>
-                <span class="plaque-vertical">敬事房绿头牌</span>
-                <span class="plaque-cta">点击翻牌抽签</span>
-              </div>
-              <div class="plaque-back">
-                <span id="fortune-luck" class="fortune-luck-pill">大吉</span>
-                <h4 id="fortune-title" class="fortune-title">上上签 · 永寿宫赐宴</h4>
-                <p id="fortune-oracle" class="fortune-oracle"></p>
-                <div class="fortune-meta">
-                  <div><b>宜：</b><span id="fortune-yi"></span></div>
-                  <div><b>忌：</b><span id="fortune-ji"></span></div>
-                  <div><b>贵人：</b><span id="fortune-noble"></span></div>
-                </div>
-              </div>
-            </div>
-          </button>
-          <button id="btn-redraw-fortune" class="ghost-mini-btn redraw-btn" type="button" style="display:none;">
-            再翻一牌 ↻
-          </button>
-        </div>
-      </section>
-
-      <!-- 晒图分享核心按钮 -->
-      <div class="result-actions">
+      <!-- 高清成长报告海报按钮 -->
+      <div class="poster-cta-wrap">
         <button id="btn-poster" class="btn-primary" type="button">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
-            <rect x="3" y="3" width="18" height="18" rx="3" />
-            <circle cx="8.5" cy="8.5" r="1.5" />
-            <path d="M21 15l-5-5L5 21" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-          <span>生成专属高清圣旨晒图海报</span>
+          生成高清成长报告证书海报
         </button>
-        <p class="share-tip">支持「紫禁朱金圣旨 / 江南宣纸诗画」双风格高清长图，长按保存晒出你的本命角色</p>
+        <p class="cta-sub">提供「蒙氏暖纸档案 / 星空蓝金证书」两款高清长图，支持长按保存或打印留念</p>
       </div>
 
-      <footer class="result-footer">
-        <span id="footer-brand">紫禁花名册</span> · 仅供影视文化趣味探索
+      <footer class="report-footer">
+        <span id="footer-brand">星图思维实验室</span> · 仅供家庭教育趣味探索与能力观察，不作为医疗或专业临床诊断依据
       </footer>
     </section>
   </main>
 
-  <!-- ==================== 兑换码验证弹窗（商家卡密模式） ==================== -->
+  <!-- ==================== 兑换码验证弹窗 ==================== -->
   <div id="modal-redeem" class="modal-backdrop" aria-hidden="true">
     <div class="modal-card">
       <button class="modal-close" id="btn-close-redeem" type="button" aria-label="关闭">&times;</button>
-      <p class="modal-eyebrow">PALACE PASS VERIFICATION</p>
-      <h3 class="modal-title serif-heading">出示入宫通行令</h3>
-      <p class="modal-desc" id="redeem-tip">请在店铺购买后，输入自动发货的 8 位专属通行令</p>
+      <p class="modal-eyebrow">ACCESS CODE</p>
+      <h3 class="modal-title">输入专属探索通行码</h3>
+      <p class="modal-desc" id="redeem-tip">请在店铺购买后，输入自动发货的 8 位探索通行码</p>
 
       <input
         type="text"
         id="input-code"
         class="code-input"
-        placeholder="例如：ZH7K-9M2P"
+        placeholder="例如：ST7K-9M2P"
         maxlength="16"
         autocomplete="off"
       />
       <p id="redeem-error" class="error-msg"></p>
-      <button id="btn-verify-code" class="btn-primary" type="button">验令入宫</button>
+      <button id="btn-verify-code" class="btn-primary" type="button">验证并开启探索</button>
     </div>
   </div>
 
-  <!-- ==================== 双风格高清海报弹窗 ==================== -->
+  <!-- ==================== 双风格高清报告海报弹窗 ==================== -->
   <div id="modal-poster" class="modal-backdrop" aria-hidden="true">
     <div class="modal-card poster-modal-card">
       <button class="modal-close" id="btn-close-poster" type="button" aria-label="关闭">&times;</button>
-      <h3 class="modal-title serif-heading">你的专属册封圣旨海报</h3>
+      <h3 class="modal-title">专属思维成长报告海报</h3>
 
       <div class="theme-switch" role="tablist">
-        <button class="theme-tab active" data-theme="imperial" type="button">紫禁朱金圣旨风</button>
-        <button class="theme-tab" data-theme="scroll" type="button">江南宣纸诗画风</button>
+        <button class="theme-tab active" data-theme="paper" type="button">蒙氏暖纸档案风</button>
+        <button class="theme-tab" data-theme="starry" type="button">星空蓝金证书风</button>
       </div>
 
       <p class="modal-desc">手机端长按图片即可保存，电脑端点击下方按钮下载高清图</p>
-      <div class="poster-img-wrap">
-        <img id="poster-preview" alt="甄嬛传角色测试结果海报" />
+      <div class="poster-preview-wrap">
+        <img id="poster-preview" alt="儿童多维思维成长报告海报" />
       </div>
-      <a id="btn-download-poster" class="btn-primary" download="紫禁花名册结果.png">保存高清圣旨海报</a>
+      <a id="btn-download-poster" class="btn-primary" download="星图思维成长报告.png">保存高清成长海报</a>
     </div>
   </div>
 
-  <canvas id="poster-canvas" width="900" height="1580" style="display: none;"></canvas>
+  <canvas id="poster-canvas" width="900" height="1580" style="display:none;"></canvas>
 
   <script src="./config.js"></script>
   <script src="./data.js"></script>
