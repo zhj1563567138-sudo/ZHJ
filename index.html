@@ -3,122 +3,160 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>暗面档案 · SHADOW ARCHIVE</title>
+  <title>紫禁花名册 · 测测你是《甄嬛传》里的谁</title>
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-  <!-- 克制的氛围光影与胶片微颗粒层 -->
+  <!-- 紫禁城夜雪飘梅与宣纸鎏金氛围层 -->
   <div class="ambient-bg" aria-hidden="true">
-    <div class="aura aura-1"></div>
-    <div class="aura aura-2"></div>
-    <div class="hairline-grid"></div>
-    <div class="film-grain"></div>
+    <div class="palace-glow glow-vermilion"></div>
+    <div class="palace-glow glow-gold"></div>
+    <div class="palace-lattice"></div>
+    <div class="paper-grain"></div>
+    <canvas id="petal-canvas" class="petal-canvas"></canvas>
   </div>
 
   <main class="app-shell">
-    <!-- ==================== 1. 杂志感暗黑档案封面 ==================== -->
+    <!-- ==================== 1. 宫廷秘卷精装封面 ==================== -->
     <section id="screen-cover" class="screen active">
       <header class="top-bar">
-        <span class="dossier-chip"><i class="pulse-dot"></i> ARCHIVE NO.08</span>
-        <button id="btn-sound" class="sound-toggle" aria-label="音效开关" title="切换微交互音效">
+        <span class="imperial-chip"><i class="jade-dot"></i> 雍正元年 · 紫禁秘卷</span>
+        <button id="btn-sound" class="sound-toggle" type="button" aria-label="古风音效开关" title="切换宫廷微交互音效">
           <span class="sound-bars"><i></i><i></i><i></i></span>
-          <span id="sound-label">音效 开</span>
+          <span id="sound-label">琴音 开</span>
         </button>
       </header>
 
-      <div class="cover-stage">
-        <div class="cover-editorial">
-          <p class="eyebrow">SHADOW PERSONALITY LAB</p>
-          <h1 class="hero-title">暗面档案</h1>
-          <div class="title-rule"><span></span><i>◇</i><span></span></div>
-          <p class="hero-subtitle">测测你体面外表之下，未曾示人的另一副面孔</p>
-        </div>
+      <div class="cover-frame">
+        <!-- 四角鎏金回纹装饰 -->
+        <span class="corner tl" aria-hidden="true"></span>
+        <span class="corner tr" aria-hidden="true"></span>
+        <span class="corner bl" aria-hidden="true"></span>
+        <span class="corner br" aria-hidden="true"></span>
 
-        <!-- 极简档案元数据条 -->
-        <div class="spec-strip">
-          <div><b>01</b><span>直觉抽牌</span></div>
-          <i class="v-line"></i>
-          <div><b>12</b><span>情景与滑块校准</span></div>
-          <i class="v-line"></i>
-          <div><b>08</b><span>暗面人格原型</span></div>
-        </div>
+        <!-- 封面水墨红梅剪影背景 -->
+        <svg class="plum-branch" viewBox="0 0 320 180" fill="none" aria-hidden="true">
+          <path d="M-10 150 C50 120, 110 92, 185 78 C230 70, 268 48, 310 18" stroke="rgba(216,179,106,0.28)" stroke-width="2" stroke-linecap="round"/>
+          <path d="M115 98 C145 72, 162 46, 182 22" stroke="rgba(216,179,106,0.2)" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M180 78 C212 96, 240 112, 275 118" stroke="rgba(216,179,106,0.18)" stroke-width="1.2" stroke-linecap="round"/>
+          <circle cx="182" cy="24" r="5" fill="#c9433d" opacity="0.72"/>
+          <circle cx="232" cy="60" r="6.5" fill="#d95b50" opacity="0.65"/>
+          <circle cx="136" cy="76" r="4.5" fill="#c9433d" opacity="0.58"/>
+          <circle cx="278" cy="40" r="5.5" fill="#e06b60" opacity="0.62"/>
+          <circle cx="268" cy="116" r="4" fill="#d8b36a" opacity="0.55"/>
+          <circle cx="90" cy="108" r="3.5" fill="#c9433d" opacity="0.5"/>
+        </svg>
 
-        <!-- 核心互动：长按印记解封档案 -->
-        <div class="seal-section">
-          <div class="nickname-wrap">
-            <input
-              type="text"
-              id="input-nickname"
-              maxlength="12"
-              placeholder="输入你的代号 / 昵称（将印在专属海报上，可留空）"
-              autocomplete="off"
-            />
+        <div class="cover-stage">
+          <div class="cover-header-meta">
+            <span class="vertical-seal">甄学秘鉴</span>
+            <div class="cover-title-group">
+              <p class="eyebrow">EMPRESSES IN THE PALACE · INTERACTIVE ARCHIVE</p>
+              <h1 class="hero-title">紫禁花名册</h1>
+              <div class="title-rule"><span></span><i>❖</i><span></span></div>
+              <p class="hero-subtitle">一入紫禁深似海，测测你是《甄嬛传》里的哪位灵魂人物</p>
+            </div>
           </div>
 
-          <button id="btn-seal" class="seal-trigger" type="button" aria-label="长按解封暗面档案">
-            <svg class="seal-progress-svg" viewBox="0 0 120 120">
-              <circle class="seal-track" cx="60" cy="60" r="54" />
-              <circle id="seal-ring" class="seal-ring" cx="60" cy="60" r="54" />
-            </svg>
-            <span class="seal-core">
-              <svg class="seal-emblem" viewBox="0 0 48 48" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4">
-                <path d="M8 24 C15 13, 33 13, 40 24 C33 35, 15 35, 8 24 Z" />
-                <circle cx="24" cy="24" r="5.5" />
-                <circle cx="24" cy="24" r="1.8" fill="currentColor" />
+          <!-- 沉浸式互动亮点橱窗 -->
+          <div class="feature-showcase">
+            <div class="showcase-item">
+              <b>拾回</b>
+              <span>原著剧情抉择</span>
+            </div>
+            <i class="v-line"></i>
+            <div class="showcase-item">
+              <b>叁重</b>
+              <span>验毒·城府·调香</span>
+            </div>
+            <i class="v-line"></i>
+            <div class="showcase-item">
+              <b>捌大</b>
+              <span>宫廷本命角色</span>
+            </div>
+            <i class="v-line"></i>
+            <div class="showcase-item">
+              <b>双款</b>
+              <span>高清圣旨海报</span>
+            </div>
+          </div>
+
+          <!-- 剧情剧透预告卡（拉满沉浸期待感） -->
+          <div class="prologue-card">
+            <span class="prologue-tag">序幕 · 储秀宫殿选</span>
+            <p>“从碎玉轩海棠树下的麝香，到翊坤宫的一碗红枣羹，再到景仁宫滴血验亲……这一次，执棋入局的人是你。”</p>
+          </div>
+
+          <!-- 核心互动：输入芳名 + 长按朱红御印启封 -->
+          <div class="seal-section">
+            <div class="nickname-wrap">
+              <input
+                type="text"
+                id="input-nickname"
+                maxlength="10"
+                placeholder="题写你的芳名 / 封号（将印于专属圣旨海报，可留空）"
+                autocomplete="off"
+              />
+            </div>
+
+            <button id="btn-seal" class="seal-trigger" type="button" aria-label="长按朱红御印启阅花名册">
+              <svg class="seal-progress-svg" viewBox="0 0 124 124">
+                <circle class="seal-track" cx="62" cy="62" r="56" />
+                <circle id="seal-ring" class="seal-ring" cx="62" cy="62" r="56" />
               </svg>
-              <span id="seal-text" class="seal-label">长按解封</span>
-            </span>
-          </button>
+              <span class="seal-core">
+                <span class="seal-stamp-box">
+                  <span class="seal-chars">御览<br/>启封</span>
+                </span>
+                <span id="seal-text" class="seal-label">长按落印</span>
+              </span>
+            </button>
 
-          <button id="btn-quick-start" class="text-link-btn" type="button">
-            或轻点此处直接开启 →
-          </button>
+            <button id="btn-quick-start" class="text-link-btn" type="button">
+              或轻点此处直接入宫选秀 →
+            </button>
+          </div>
+
+          <footer class="cover-footer">
+            <span id="cover-brand">紫禁花名册</span> · 凭本心入戏作答 · 仅供影视文化趣味探索
+          </footer>
         </div>
-
-        <footer class="cover-footer">
-          <span id="cover-brand">暗面档案馆</span> · 凭第一直觉作答 · 仅供趣味探索，非专业心理诊断
-        </footer>
       </div>
     </section>
 
-    <!-- ==================== 2. 开场互动：直觉盲选暗面牌 ==================== -->
-    <section id="screen-tarot" class="screen">
+    <!-- ==================== 2. 互动一：内务府呈贡 · 择一随身信物 ==================== -->
+    <section id="screen-relics" class="screen">
       <div class="step-header">
-        <span class="dossier-chip">STEP 01 // INTUITION</span>
-        <span class="step-hint">凭第一直觉抽取</span>
+        <span class="imperial-chip">序章 · 内务府呈贡</span>
+        <span class="step-hint">凭第一眼缘择物</span>
       </div>
 
-      <div class="tarot-intro">
-        <h2 class="serif-heading">抽一张击中你直觉的暗面牌</h2>
-        <p class="muted-desc">无需思考，第一眼最想触碰的那张牌，往往藏着你的潜意识入口。</p>
+      <div class="section-intro">
+        <h2 class="serif-heading">入宫前夜，择一件随身信物</h2>
+        <p class="muted-desc">紫禁城步步惊心，四件旧物各藏宿命。第一眼最触动你的那件，便藏着你的入宫底色。</p>
       </div>
 
-      <div id="tarot-grid" class="tarot-grid"></div>
+      <div id="relic-grid" class="relic-grid"></div>
 
-      <div id="tarot-feedback" class="tarot-feedback" aria-live="polite"></div>
+      <div id="relic-feedback" class="relic-feedback" aria-live="polite"></div>
     </section>
 
-    <!-- ==================== 3. 沉浸式答题页（情景选择 + 滑块校准） ==================== -->
+    <!-- ==================== 3. 互动二：十回沉浸式《甄嬛传》剧情试炼 ==================== -->
     <section id="screen-quiz" class="screen">
       <div class="quiz-top">
-        <button id="btn-prev" class="icon-btn" type="button" aria-label="上一题">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8">
+        <button id="btn-prev" class="icon-btn" type="button" aria-label="回退上一回">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8">
             <path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
-          <span>上一题</span>
+          <span>上一回</span>
         </button>
 
-        <!-- 克制的潜意识情绪波动指示 -->
-        <div class="pulse-meter" aria-hidden="true">
-          <svg viewBox="0 0 88 22" width="88" height="22">
-            <path id="pulse-path" d="M0 11 L22 11 L28 4 L34 18 L41 6 L47 15 L52 11 L88 11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </div>
+        <span id="q-location" class="location-pill">体和殿外</span>
 
         <div class="progress-text">
           <span id="q-current">01</span>
           <span class="sep">/</span>
-          <span id="q-total">12</span>
+          <span id="q-total">10</span>
         </div>
       </div>
 
@@ -127,55 +165,67 @@
       </div>
 
       <div id="question-stage" class="question-stage">
-        <div class="scene-chip" id="q-scene">SCENE 01</div>
-        <h2 class="question-text" id="q-text">加载中...</h2>
+        <div class="chapter-badge" id="q-chapter">第一回 · 储秀宫殿选</div>
+
+        <!-- 剧情对话剧场框 -->
+        <div class="drama-box">
+          <div class="drama-speaker" id="q-speaker">夏冬春</div>
+          <p class="drama-dialogue" id="q-dialogue"></p>
+        </div>
+
+        <h2 class="question-text" id="q-prompt">加载中...</h2>
+
+        <!-- 互动内容区（剧情选项 / 银针验毒 / 城府刻度尺 / 御前调香） -->
         <div id="question-body"></div>
+
+        <!-- 选择后的即时剧情回响卡 -->
+        <div id="story-reaction" class="story-reaction" aria-live="polite"></div>
       </div>
     </section>
 
-    <!-- ==================== 4. 档案解码过渡页 ==================== -->
+    <!-- ==================== 4. 过渡仪式：敬事房拟旨揭榜 ==================== -->
     <section id="screen-analyzing" class="screen">
       <div class="analyzing-box">
-        <div class="decoding-emblem">
-          <div class="orbit orbit-1"></div>
-          <div class="orbit orbit-2"></div>
-          <span class="orbit-dot"></span>
+        <div class="decree-emblem">
+          <div class="decree-ring ring-outer"></div>
+          <div class="decree-ring ring-inner"></div>
+          <div class="decree-seal-core">敕命</div>
         </div>
-        <h2 class="serif-heading decoding-title">正在封存你的暗面档案</h2>
+        <h2 class="serif-heading decoding-title">敬事房正在拟定你的册封圣旨</h2>
         <ul class="decoding-steps" id="decoding-steps">
-          <li data-step="0"><span>○</span> 校准直觉抽牌与 12 项潜意识权重</li>
-          <li data-step="1"><span>○</span> 匹配 8 大暗面原型与隐藏副人格</li>
-          <li data-step="2"><span>○</span> 生成 5 维光谱与专属档案报告</li>
+          <li data-step="0"><span>○</span> 核验随身信物与十回剧情因果</li>
+          <li data-step="1"><span>○</span> 测算银针心机、话锋城府与寝香灵性</li>
+          <li data-step="2"><span>○</span> 玉玺落印，匹配你的《甄嬛传》本命角色</li>
         </ul>
       </div>
     </section>
 
-    <!-- ==================== 5. 深度报告结果页 ==================== -->
+    <!-- ==================== 5. 册封结果页 + 双重可玩彩蛋 ==================== -->
     <section id="screen-result" class="screen">
       <div class="result-top-bar">
-        <span class="dossier-chip"><i class="pulse-dot"></i> ARCHIVE UNLOCKED</span>
-        <button id="btn-retake-top" class="ghost-mini-btn" type="button">重新测试</button>
+        <span class="imperial-chip"><i class="jade-dot"></i> 奉天承运 · 册封已定</span>
+        <button id="btn-retake-top" class="ghost-mini-btn" type="button">再入紫禁城</button>
       </div>
 
-      <!-- 3D 金属质感可倾斜主档案卡 -->
+      <!-- 3D 烫金玉简圣旨主卡 -->
       <article id="result-card" class="result-hero-card">
         <div class="card-sheen" id="card-sheen"></div>
         <div class="result-card-head">
-          <span id="res-code" class="res-code">NO.01 // MACHIAVELLIAN</span>
-          <span id="res-rarity" class="res-rarity">稀有度 9.2%</span>
+          <span id="res-code" class="res-code">NO.01 // 永寿宫 · 熹贵妃</span>
+          <span id="res-rarity" class="res-rarity">同频稀有度 11.4%</span>
         </div>
 
-        <div class="res-user-line" id="res-user">档案归属：匿名受试者</div>
+        <div class="res-user-line" id="res-user">册封归属：无名秀女</div>
 
         <div class="res-title-row">
           <div>
-            <div id="res-tag" class="res-tag">腹黑掌控型</div>
-            <h2 id="res-name" class="res-name">暗夜棋手</h2>
-            <p id="res-en" class="res-en">THE ARCHITECT</p>
+            <div id="res-tag" class="res-tag">清醒大女主 · 破局执棋人</div>
+            <h2 id="res-name" class="res-name">甄嬛</h2>
+            <p id="res-full-title" class="res-sub-title">钮祜禄·甄嬛 · 永寿宫</p>
           </div>
-          <div class="danger-meter">
-            <span class="danger-label">危险浓度</span>
-            <strong id="res-danger" class="danger-value">0%</strong>
+          <div class="survival-badge">
+            <span class="survival-label">后宫存活</span>
+            <strong id="res-survival" class="survival-value">76/76集</strong>
           </div>
         </div>
 
@@ -183,38 +233,38 @@
         <div id="res-traits" class="traits-row"></div>
       </article>
 
-      <!-- 表象 vs 暗面 反差对照卡 -->
+      <!-- 表象人设 vs 深夜内心OS -->
       <section class="editorial-panel">
         <div class="panel-head">
-          <h3>双面反差对照</h3>
-          <span class="panel-en">SURFACE VS SHADOW</span>
+          <h3>红墙双面 · 表里对照</h3>
+          <span class="panel-en">PERSONA CONTRAST</span>
         </div>
         <div class="contrast-grid">
           <div class="contrast-item">
-            <span class="contrast-label">表象 · 别人眼中的你</span>
+            <span class="contrast-label">表象 · 旁人眼中的你</span>
             <p id="res-surface"></p>
           </div>
           <div class="contrast-item shadow">
-            <span class="contrast-label">暗面 · 深夜真实的你</span>
+            <span class="contrast-label">底色 · 深夜真实的你</span>
             <p id="res-shadow"></p>
           </div>
         </div>
       </section>
 
-      <!-- 5维光谱 + 双人格成分条 -->
+      <!-- 五维宫斗生存光谱 -->
       <section class="editorial-panel">
         <div class="panel-head">
-          <h3>潜意识 5 维光谱</h3>
-          <span class="panel-en">SPECTRUM</span>
+          <h3>后宫 5 维生存光谱</h3>
+          <span class="panel-en">PALACE SPECTRUM</span>
         </div>
         <div class="radar-wrap">
-          <svg id="radar-svg" viewBox="0 0 280 242" width="280" height="242"></svg>
+          <svg id="radar-svg" viewBox="0 0 290 250" width="290" height="250"></svg>
         </div>
 
         <div class="mix-block">
           <div class="mix-labels">
-            <span>主暗面：<strong id="mix-primary-label">--</strong></span>
-            <span>隐藏副人格：<strong id="mix-secondary-label">--</strong></span>
+            <span>本命主魂：<strong id="mix-primary-label">--</strong></span>
+            <span>潜藏副魂：<strong id="mix-secondary-label">--</strong></span>
           </div>
           <div class="mix-bar">
             <div id="mix-primary-bar" class="mix-fill-primary"></div>
@@ -223,37 +273,85 @@
         </div>
       </section>
 
-      <!-- 深度剖析 -->
+      <!-- 深度甄学剖析与现代人格映射 -->
       <section class="editorial-panel">
         <div class="panel-head">
-          <h3>暗面深度剖析</h3>
-          <span class="panel-en">DEEP ANALYSIS</span>
+          <h3>甄学深度剖析</h3>
+          <span class="panel-en">CHARACTER ARCHIVE</span>
         </div>
         <p id="res-summary" class="analysis-text"></p>
 
         <div class="sub-block">
-          <h4>亲密关系模式</h4>
-          <p id="res-love" class="analysis-text"></p>
+          <h4>现实职场 / 生活映射</h4>
+          <p id="res-modern" class="analysis-text"></p>
         </div>
 
         <div class="sub-block">
-          <h4>你的「危险开关」触发点</h4>
-          <ul id="res-triggers" class="trigger-list"></ul>
+          <h4>你的「宫斗致命软肋」</h4>
+          <ul id="res-weakness" class="trigger-list"></ul>
         </div>
 
         <div class="match-grid">
           <div class="match-box">
-            <span>灵魂天菜</span>
-            <strong id="res-best">--</strong>
+            <span>紫禁铁盟</span>
+            <strong id="res-ally">--</strong>
           </div>
           <div class="match-box rival">
-            <span>宿命劲敌</span>
+            <span>宿命死敌</span>
             <strong id="res-rival">--</strong>
           </div>
         </div>
       </section>
 
-      <!-- 小红书晒图核心按钮 -->
+      <!-- 结果页互动彩蛋一：宿命对戏小剧场 -->
+      <section class="editorial-panel interactive-panel">
+        <div class="panel-head">
+          <h3>互动彩蛋 · 宿命对戏小剧场</h3>
+          <span class="panel-en">LIVE DUEL</span>
+        </div>
+        <p class="mini-hint">对手迎面走来出言挑衅，选一句你的回击台词，测测临场气场！</p>
+        <div class="duel-box">
+          <div class="drama-speaker" id="duel-speaker">对手</div>
+          <p class="drama-dialogue" id="duel-line"></p>
+        </div>
+        <div id="duel-choices" class="duel-choices"></div>
+        <div id="duel-result" class="duel-result" aria-live="polite"></div>
+      </section>
+
+      <!-- 结果页互动彩蛋二：敬事房翻牌子抽今日运势签 -->
+      <section class="editorial-panel interactive-panel">
+        <div class="panel-head">
+          <h3>互动彩蛋 · 敬事房翻牌求签</h3>
+          <span class="panel-en">DAILY FORTUNE</span>
+        </div>
+        <p class="mini-hint">点击翻开专属绿头牌，抽取你的今日紫禁好运签与贵人提示。</p>
+        <div class="plaque-stage">
+          <button id="btn-flip-plaque" class="plaque-card" type="button" aria-label="翻开绿头牌抽取今日运势签">
+            <div class="plaque-inner" id="plaque-inner">
+              <div class="plaque-front">
+                <div class="plaque-top-jade"></div>
+                <span class="plaque-vertical">敬事房绿头牌</span>
+                <span class="plaque-cta">点击翻牌抽签</span>
+              </div>
+              <div class="plaque-back">
+                <span id="fortune-luck" class="fortune-luck-pill">大吉</span>
+                <h4 id="fortune-title" class="fortune-title">上上签 · 永寿宫赐宴</h4>
+                <p id="fortune-oracle" class="fortune-oracle"></p>
+                <div class="fortune-meta">
+                  <div><b>宜：</b><span id="fortune-yi"></span></div>
+                  <div><b>忌：</b><span id="fortune-ji"></span></div>
+                  <div><b>贵人：</b><span id="fortune-noble"></span></div>
+                </div>
+              </div>
+            </div>
+          </button>
+          <button id="btn-redraw-fortune" class="ghost-mini-btn redraw-btn" type="button" style="display:none;">
+            再翻一牌 ↻
+          </button>
+        </div>
+      </section>
+
+      <!-- 晒图分享核心按钮 -->
       <div class="result-actions">
         <button id="btn-poster" class="btn-primary" type="button">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -261,35 +359,35 @@
             <circle cx="8.5" cy="8.5" r="1.5" />
             <path d="M21 15l-5-5L5 21" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
-          <span>生成专属高清晒图海报</span>
+          <span>生成专属高清圣旨晒图海报</span>
         </button>
-        <p class="share-tip">提供「黑金档案 / 杂志白金」两款高清海报，保存发评论区晒出你的危险浓度</p>
+        <p class="share-tip">支持「紫禁朱金圣旨 / 江南宣纸诗画」双风格高清长图，长按保存晒出你的本命角色</p>
       </div>
 
       <footer class="result-footer">
-        <span id="footer-brand">暗面档案馆</span> · 仅供趣味探索，非专业心理诊断
+        <span id="footer-brand">紫禁花名册</span> · 仅供影视文化趣味探索
       </footer>
     </section>
   </main>
 
-  <!-- ==================== 兑换码验证弹窗 ==================== -->
+  <!-- ==================== 兑换码验证弹窗（商家卡密模式） ==================== -->
   <div id="modal-redeem" class="modal-backdrop" aria-hidden="true">
     <div class="modal-card">
       <button class="modal-close" id="btn-close-redeem" type="button" aria-label="关闭">&times;</button>
-      <p class="modal-eyebrow">ACCESS VERIFICATION</p>
-      <h3 class="modal-title serif-heading">输入专属兑换码</h3>
-      <p class="modal-desc" id="redeem-tip">请在小红书商城购买后，输入自动发货的 8 位兑换码</p>
+      <p class="modal-eyebrow">PALACE PASS VERIFICATION</p>
+      <h3 class="modal-title serif-heading">出示入宫通行令</h3>
+      <p class="modal-desc" id="redeem-tip">请在店铺购买后，输入自动发货的 8 位专属通行令</p>
 
       <input
         type="text"
         id="input-code"
         class="code-input"
-        placeholder="例如：SH7K-9M2P"
+        placeholder="例如：ZH7K-9M2P"
         maxlength="16"
         autocomplete="off"
       />
       <p id="redeem-error" class="error-msg"></p>
-      <button id="btn-verify-code" class="btn-primary" type="button">验证并开启档案</button>
+      <button id="btn-verify-code" class="btn-primary" type="button">验令入宫</button>
     </div>
   </div>
 
@@ -297,22 +395,22 @@
   <div id="modal-poster" class="modal-backdrop" aria-hidden="true">
     <div class="modal-card poster-modal-card">
       <button class="modal-close" id="btn-close-poster" type="button" aria-label="关闭">&times;</button>
-      <h3 class="modal-title serif-heading">你的专属暗面海报</h3>
+      <h3 class="modal-title serif-heading">你的专属册封圣旨海报</h3>
 
       <div class="theme-switch" role="tablist">
-        <button class="theme-tab active" data-theme="dark" type="button">黑金档案风</button>
-        <button class="theme-tab" data-theme="editorial" type="button">杂志白金风</button>
+        <button class="theme-tab active" data-theme="imperial" type="button">紫禁朱金圣旨风</button>
+        <button class="theme-tab" data-theme="scroll" type="button">江南宣纸诗画风</button>
       </div>
 
-      <p class="modal-desc">手机端长按图片即可保存，电脑端点击下方按钮下载</p>
+      <p class="modal-desc">手机端长按图片即可保存，电脑端点击下方按钮下载高清图</p>
       <div class="poster-img-wrap">
-        <img id="poster-preview" alt="暗面人格测试结果海报" />
+        <img id="poster-preview" alt="甄嬛传角色测试结果海报" />
       </div>
-      <a id="btn-download-poster" class="btn-primary" download="暗面档案结果.png">保存高清海报</a>
+      <a id="btn-download-poster" class="btn-primary" download="紫禁花名册结果.png">保存高清圣旨海报</a>
     </div>
   </div>
 
-  <canvas id="poster-canvas" width="900" height="1560" style="display: none;"></canvas>
+  <canvas id="poster-canvas" width="900" height="1580" style="display: none;"></canvas>
 
   <script src="./config.js"></script>
   <script src="./data.js"></script>
